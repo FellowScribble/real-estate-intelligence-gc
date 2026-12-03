@@ -57,6 +57,24 @@ def test_istac_vv_connector_filters_gran_canaria_and_strips_pii(tmp_path: Path) 
     assert "nombre_titular" not in df.columns
 
 
+def test_istac_vv_connector_parses_real_canarias_ckan_header() -> None:
+    real_like_csv = (
+        "establecimiento_id;establecimiento_nombre_comercial;establecimiento_modalidad;"
+        "establecimiento_tipologia;direccion_isla_nombre;direccion_municipio_nombre;"
+        "plazas;longitud;latitud\n"
+        "VV-35-1-0001;Apartamento Sol;Extrahotelera;Vivienda Vacacional;Gran Canaria;"
+        "Las Palmas De Gran Canaria;4;-15.4352;28.1398\n"
+        "VV-35-1-0002;Casa Cumbre;Extrahotelera;Vivienda Vacacional;Gran Canaria;"
+        "Valsequillo;6;-15.4981;27.9894\n"
+        "A-38-4-0001;Casa Tinali;Extrahotelera;Vivienda Vacacional;Tenerife;"
+        "San Miguel De Abona;10;-16.6360;28.0442\n"
+    )
+    records = ISTACViviendasVacacionalesConnector().parse_gran_canaria_csv(real_like_csv)
+    assert len(records) == 2
+    assert {r.municipality_ine for r in records} == {"35016", "35032"}
+    assert {r.vv_code for r in records} == {"VV-35-1-0001", "VV-35-1-0002"}
+
+
 def test_catastro_inspire_connector_finds_35016_and_parses_gml(tmp_path: Path) -> None:
     connector = CatastroINSPIREConnector()
     zip_url = connector.find_municipality_zip_url("35016", province_atom_xml=SAMPLE_CATASTRO_ATOM)

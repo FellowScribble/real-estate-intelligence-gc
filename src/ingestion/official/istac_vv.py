@@ -29,6 +29,20 @@ _GC_NAME_TO_INE: dict[str, str] = {
     _normalize_text(m.name): m.ine_code for m in MUNICIPALITIES_BY_INE.values()
 }
 
+# Variantes habituales de nombres de municipios de Gran Canaria en registros oficiales
+_GC_NAME_ALIASES: dict[str, str] = {
+    "palmas de gran canaria, las": "35016",
+    "las palmas": "35016",
+    "aldea de san nicolas, la": "35020",
+    "san nicolas de tolentino": "35020",
+    "santa lucia": "35022",
+    "santa maria de guia de gran canaria": "35023",
+    "guia": "35023",
+    "valsequillo": "35032",
+    "san mateo": "35033",
+}
+_GC_NAME_TO_INE.update(_GC_NAME_ALIASES)
+
 
 @dataclass(frozen=True)
 class VVRecord:
@@ -94,8 +108,13 @@ class ISTACViviendasVacacionalesConnector:
             norm_row: dict[str, str] = {
                 _normalize_text(k): (v or "").strip() for k, v in row.items() if k
             }
+            isla_raw = _normalize_text(norm_row.get("direccion_isla_nombre", ""))
+            if isla_raw and isla_raw != "gran canaria":
+                continue
+
             municipality_raw = (
-                norm_row.get("municipio")
+                norm_row.get("direccion_municipio_nombre")
+                or norm_row.get("municipio")
                 or norm_row.get("direccion_municipio")
                 or norm_row.get("municipality")
                 or ""
@@ -118,14 +137,20 @@ class ISTACViviendasVacacionalesConnector:
                 continue
 
             vv_code = (
-                norm_row.get("signatura")
+                norm_row.get("establecimiento_id")
+                or norm_row.get("signatura")
                 or norm_row.get("codigo")
                 or norm_row.get("vv_code")
                 or f"vv-{ine_code}-{len(records) + 1}"
             )
             plazas_raw = norm_row.get("plazas") or norm_row.get("bed_capacity") or ""
             plazas = int(float(plazas_raw)) if plazas_raw.replace(".", "", 1).isdigit() else None
-            modality = norm_row.get("modalidad") or norm_row.get("tipologia") or None
+            modality = (
+                norm_row.get("establecimiento_tipologia")
+                or norm_row.get("modalidad")
+                or norm_row.get("tipologia")
+                or None
+            )
 
             records.append(
                 VVRecord(
