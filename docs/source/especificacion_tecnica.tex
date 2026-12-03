@@ -1,0 +1,530 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Noto Sans}
+\setsansfont{Noto Sans}
+\setmonofont{Liberation Mono}[Scale=0.86]
+
+\usepackage[a4paper,top=2.3cm,bottom=2.2cm,left=2.0cm,right=2.0cm,headheight=20pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{hyperref}
+
+\renewcommand{\contentsname}{Índice de Contenidos}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+
+% Corporate Technical Palette
+\definecolor{Navy}{HTML}{0F2942}
+\definecolor{SteelBlue}{HTML}{0284C7}
+\definecolor{TealAccent}{HTML}{0D9488}
+\definecolor{SlateText}{HTML}{1E293B}
+\definecolor{MutedText}{HTML}{475569}
+\definecolor{LightBg}{HTML}{F8FAFC}
+\definecolor{LightBlueBg}{HTML}{EFF6FF}
+\definecolor{LightAmberBg}{HTML}{FFFBEB}
+\definecolor{AmberBorder}{HTML}{D97706}
+\definecolor{RuleColor}{HTML}{CBD5E1}
+
+\color{SlateText}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=Navy,
+  urlcolor=SteelBlue,
+  pdftitle={Real Estate Intelligence — Gran Canaria: Especificación Técnica},
+  pdfauthor={Real Estate Intelligence GC},
+  pdfsubject={Arquitectura de Datos, Geoespacial y Machine Learning}
+}
+
+% Section styling
+\titleformat{\section}
+  {\Large\bfseries\color{Navy}}
+  {\colorbox{Navy}{\textcolor{white}{\;\thesection\;}}\;\;}
+  {0pt}
+  {}
+  [\vspace{2pt}{\color{SteelBlue}\titlerule[1.2pt]}]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{SteelBlue}}
+  {\thesubsection\;\;}
+  {0pt}
+  {}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{Navy}}
+  {\thesubsubsection\;\;}
+  {0pt}
+  {}
+
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{MutedText}\textbf{Real Estate Intelligence — Gran Canaria}}
+\fancyhead[R]{\footnotesize\color{MutedText}Especificación Técnica y Arquitectura v1.0}
+\fancyfoot[L]{\footnotesize\color{MutedText}Proyecto Técnico End-to-End · Data Engineering, PostGIS \& MLOps}
+\fancyfoot[R]{\footnotesize\color{Navy}\textbf{Página \thepage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleColor}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{RuleColor}\leaders\hrule height \footrulewidth\hfill}}
+
+% Custom Callout Boxes using TikZ
+\newenvironment{callout}[2][SteelBlue]{%
+  \def\calloutcolor{#1}%
+  \par\vspace{6pt}\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=\calloutcolor!60,
+      fill=\calloutcolor!7,
+      line width=0.8pt,
+      rounded corners=3pt,
+      inner sep=9pt,
+      text width=\dimexpr\textwidth-22pt\relax,
+      align=left
+    ] (box) \bgroup
+      {\bfseries\color{\calloutcolor}#2}\par\vspace{3pt}\small
+}{%
+    \egroup;
+    \fill[\calloutcolor] ([xshift=0pt]box.north west) rectangle ([xshift=3.5pt]box.south west);
+  \end{tikzpicture}
+  \par\vspace{6pt}
+}
+
+\newenvironment{warncallout}[1]{%
+  \par\vspace{6pt}\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=AmberBorder!75,
+      fill=LightAmberBg,
+      line width=0.8pt,
+      rounded corners=3pt,
+      inner sep=9pt,
+      text width=\dimexpr\textwidth-22pt\relax,
+      align=left
+    ] (box) \bgroup
+      {\bfseries\color{AmberBorder}#1}\par\vspace{3pt}\small
+}{%
+    \egroup;
+    \fill[AmberBorder] ([xshift=0pt]box.north west) rectangle ([xshift=3.5pt]box.south west);
+  \end{tikzpicture}
+  \par\vspace{6pt}
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% =========================================================================
+% COVER PAGE
+% =========================================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[Navy] (current page.north west) rectangle ([yshift=-8.2cm]current page.north east);
+    \fill[SteelBlue] ([yshift=-8.2cm]current page.north west) rectangle ([yshift=-8.45cm]current page.north east);
+    \fill[LightBg] ([yshift=3.4cm]current page.south west) rectangle (current page.south east);
+    \draw[RuleColor, line width=0.6pt] ([yshift=3.4cm]current page.south west) -- ([yshift=3.4cm]current page.south east);
+  \end{tikzpicture}
+
+  \vspace*{0.8cm}
+  {\color{SteelBlue!45}\small\bfseries ESPECIFICACIÓN TÉCNICA DE ARQUITECTURA, DATOS Y MACHINE LEARNING}
+
+  \vspace{0.6cm}
+  {\color{white}\fontsize{28}{34}\selectfont\bfseries Real Estate Intelligence}\\[0.25cm]
+  {\color{white!85}\fontsize{15}{20}\selectfont Sistema autónomo de análisis, valoración y monitorización\\del mercado inmobiliario de Gran Canaria}
+
+  \vspace{0.9cm}
+  \begin{tikzpicture}
+    \node[fill=SteelBlue, text=white, rounded corners=3pt, inner sep=5pt, font=\footnotesize\bfseries] (b1) {Gran Canaria · 21 Municipios};
+    \node[fill=TealAccent, text=white, rounded corners=3pt, inner sep=5pt, font=\footnotesize\bfseries, right=6pt of b1] (b2) {Histórico L0 $\rightarrow$ L3};
+    \node[fill=white!18!Navy, draw=white!40, text=white, rounded corners=3pt, inner sep=5pt, font=\footnotesize\bfseries, right=6pt of b2] (b3) {PostgreSQL + PostGIS};
+    \node[fill=white!18!Navy, draw=white!40, text=white, rounded corners=3pt, inner sep=5pt, font=\footnotesize\bfseries, right=6pt of b3] (b4) {MLflow · Prefect · FastAPI};
+  \end{tikzpicture}
+
+  \vspace{2.6cm}
+
+  \begin{callout}[Navy]{Propósito y Posicionamiento del Proyecto}
+    Este proyecto está diseñado como un \textbf{sistema de ingeniería de datos y Machine Learning de nivel producción} orientado a portfolio técnico (CV/GitHub) y aprendizaje práctico profundo con datos reales, heterogéneos y cambiantes. Su foco no es un notebook aislado con un dataset estático de Kaggle, sino una plataforma modular, trazable, geoespacial, explicable y reproducible de extremo a extremo.
+  \end{callout}
+
+  \vspace{0.5cm}
+
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{L{4.3cm} Y}
+    \toprule
+    \rowcolor{LightBg} \textbf{Ámbito Geográfico} & Isla de Gran Canaria (Provincia de Las Palmas, 21 municipios, CRS métrico \texttt{EPSG:25828}) \\
+    \textbf{Arquitectura de Datos} & Multi-fuente (5 fuentes oficiales abiertas + conectores de anuncios enchufables) con historial en 4 capas (\texttt{L0–L3}) \\
+    \rowcolor{LightBg} \textbf{Motores Analíticos} & Valoración con incertidumbre y SHAP · Comparables PostGIS · Tendencias · Detección de discrepancias · Monitorización y Drift \\
+    \textbf{Estrategia de Entrega} & 3 hitos incrementales (\texttt{v1}, \texttt{v2}, \texttt{v3}) cubriendo las 15 fases del roadmap técnico \\
+    \rowcolor{LightBg} \textbf{Ética y Privacidad} & Cero datos personales (RGPD), scraping estrictamente respetuoso con \texttt{robots.txt}/ToS, sin redistribución de datos crudos privados en GitHub \\
+    \textbf{Versión del Documento} & v1.0 — Blueprint oficial del proyecto (\texttt{real-estate-intelligence-gc}) \\
+    \bottomrule
+  \end{tabularx}
+
+  \vfill
+  \begin{flushleft}
+    {\footnotesize\color{MutedText}
+      \textbf{Repositorio / Workspace:} \texttt{real-estate-intelligence-gc} \quad|\quad
+      \textbf{Documentación auxiliar:} \texttt{AGENTS.md} y \texttt{.agents/skills/}\\
+      Documento vivo de referencia técnica para arquitectura, ingesta, modelado, MLOps y control de calidad.
+    }
+  \end{flushleft}
+\end{titlepage}
+
+% =========================================================================
+% TABLE OF CONTENTS
+% =========================================================================
+\tableofcontents
+\newpage
+
+% =========================================================================
+% SECTION 1: VISION & SCOPE
+% =========================================================================
+\section{Visión, Propósito y Alcance del Sistema}
+
+\subsection{Mentalidad de Producto de Ingeniería (Más allá de Kaggle)}
+La mayoría de los proyectos de portfolio en valoración inmobiliaria se reducen a cargar un CSV estático, entrenar un algoritmo de \textit{gradient boosting} y mostrar un $R^2$ sin contexto. \textbf{Real Estate Intelligence} adopta deliberadamente estándares de ingeniería reales:
+
+\begin{itemize}
+  \item \textbf{Datos reales e históricos:} gestión de series temporales, duplicados entre fuentes, coordenadas ruidosas, cambios de precio y retirada de anuncios.
+  \item \textbf{Explicabilidad y rigor estadístico:} cada estimación incluye intervalos de incertidumbre, factores explicativos (\texttt{SHAP}) y comparables geográficos reales que justifican el número.
+  \item \textbf{Trazabilidad end-to-end:} cada predicción queda vinculada a la versión exacta del modelo (\texttt{MLflow}), el corte de datos (\texttt{L3}), la fecha de ejecución y sus métricas de evaluación.
+  \item \textbf{Reproducibilidad total:} entorno contenedorizado (\texttt{Docker}), tests automáticos ejecutables sin credenciales (\texttt{SampleConnector}), linting (\texttt{Ruff}) e integración continua.
+\end{itemize}
+
+\subsection{Los 7 Problemas Reales que Resuelve}
+Aunque el objetivo principal es de portfolio y aprendizaje profesional, el diseño funcional responde a 7 necesidades reales del análisis inmobiliario en Gran Canaria:
+
+\begin{enumerate}
+  \item Determinar si una vivienda está anunciada por encima o por debajo de su mercado local.
+  \item Encontrar inmuebles comparables realmente útiles por ubicación, tipología, superficie, estado y vigencia.
+  \item Detectar micro-zonas y barrios que están experimentando cambios de precio.
+  \item Identificar discrepancias relevantes de precio y potenciales oportunidades de análisis.
+  \item Justificar de forma cuantitativa y visual una valoración mediante evidencia trazable.
+  \item Detectar si una propiedad lleva demasiado tiempo anunciada o pierde competitividad.
+  \item Analizar cómo evoluciona la oferta y la brecha entre precio anunciado y precio real de cierre.
+\end{enumerate}
+
+\subsection{Las 6 Capacidades y los 7 Módulos del Sistema}
+
+\renewcommand{\arraystretch}{1.28}
+\begin{table}[h!]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{L{3.5cm} L{3.8cm} Y}
+    \toprule
+    \rowcolor{Navy} \textcolor{white}{\textbf{Módulo}} & \textcolor{white}{\textbf{Capacidad Asociada}} & \textcolor{white}{\textbf{Responsabilidad Técnica}} \\
+    \midrule
+    \texttt{Property Valuation} & 1. Valoración inteligente & Estimación de valor de mercado, €/m\textsuperscript{2}, intervalos de incertidumbre y contribuciones \texttt{SHAP}. \\
+    \rowcolor{LightBg} \texttt{Comparable Finder} & 2. Comparador de propiedades & Búsqueda y ranking geoespacial (\texttt{PostGIS} + similitud ponderada) de viviendas comparables. \\
+    \texttt{Market Intelligence} & 3. Inteligencia de mercado & Tendencias por municipio/código postal/barrio, oferta, estacionalidad y comparativa anunciado vs. Notariado. \\
+    \rowcolor{LightBg} \texttt{Opportunity Detector} & 4. Detección de oportunidades & Identificación de discrepancias estadísticas, bajadas de precio y alta permanencia con cautelas de calidad. \\
+    \texttt{Market Tracker} & 5. Monitorización del mercado & Seguimiento temporal de nuevas observaciones, cambios de precio, bajas y detección de \textit{drift}. \\
+    \rowcolor{LightBg} \texttt{Reporting Engine} & 6. Informes profesionales & Generación automática de informes PDF de valoración con mapa, comparables, drivers y trazabilidad. \\
+    \texttt{Data Quality Engine} & Transversal (calidad y control) & Validación de contratos (\texttt{Pydantic/Pandera}), bounding box de Gran Canaria, anti-leakage y control RGPD. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Mapa modular del producto Real Estate Intelligence.}
+\end{table}
+
+\subsection{Particularidades del Mercado de Gran Canaria}
+Modelar Gran Canaria requiere capturar dinámicas territoriales que los modelos genéricos a escala nacional suelen ignorar:
+\begin{itemize}
+  \item \textbf{Mercado dual (residencial vs. turístico):} el comportamiento de Las Palmas de Gran Canaria, Telde o Arucas difiere radicalmente de los municipios turísticos del sur (\textbf{San Bartolomé de Tirajana} y \textbf{Mogán}), donde la presión de la \textbf{Vivienda Vacacional (VV)} y la proximidad a playas dominan el precio.
+  \item \textbf{Micro-ubicación extrema:} en zonas como Las Canteras, Guanarteme, Triana, Vegueta o Tafira, desplazarse dos calles o cambiar de cota de altitud altera sustancialmente el valor por m\textsuperscript{2}.
+  \item \textbf{Escasez de muestra en medianías y cumbre:} municipios como Tejeda, Artenara, Valleseco o La Aldea tienen poco volumen de anuncios, lo que exige validación segmentada y métricas de incertidumbre honestas.
+  \item \textbf{Sistema de referencia geoespacial:} almacenamiento interoperable en \texttt{EPSG:4326} (WGS84) y cálculo métrico preciso en \textbf{\texttt{EPSG:25828}} (ETRS89 / UTM zona 28N, estándar oficial para Canarias).
+\end{itemize}
+
+% =========================================================================
+% SECTION 2: DATA STRATEGY & ETHICS
+% =========================================================================
+\section{Estrategia Multi-Fuente de Datos, Ética y Privacidad}
+
+Una decisión clave de la Fase 01 es separar claramente las \textbf{fuentes oficiales abiertas} (contexto territorial, socioeconómico y precios reales agregados) de los \textbf{conectores de anuncios individuales} (precio de oferta y atributos internos de cada inmueble).
+
+\subsection{Bloque 1: Las 5 Fuentes Oficiales Abiertas de Gran Canaria}
+Estas fuentes son 100\% públicas, gratuitas, legales y automatizables mediante pipelines programados:
+
+\renewcommand{\arraystretch}{1.28}
+\begin{table}[h!]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{L{3.1cm} L{2.4cm} L{1.9cm} Y}
+    \toprule
+    \rowcolor{Navy} \textcolor{white}{\textbf{Fuente Oficial}} & \textcolor{white}{\textbf{Acceso / Formato}} & \textcolor{white}{\textbf{Refresco}} & \textcolor{white}{\textbf{Variables Clave para Gran Canaria}} \\
+    \midrule
+    \textbf{Catastro INSPIRE} (Sede Electrónica) & Feeds \texttt{ATOM} / \texttt{GML} por código INE & Semestral & Geometrías exactas de edificios (\texttt{BU}) y parcelas (\texttt{CP}) de los 21 municipios, \textbf{año de construcción}, superficie construida y uso. \\
+    \rowcolor{LightBg} \textbf{Portal Estadístico del Notariado} & \texttt{penotariado.com} (descarga oficial) & Trimestral & \textbf{Precios reales de cierre ante notario} (€/m\textsuperscript{2} obra nueva y segunda mano), superficie media y volumen de ventas por \textbf{código postal}. \\
+    \textbf{ISTAC / Datos Abiertos Canarias} & API REST/SDMX + CKAN (\texttt{CSV/JSON}) & Mensual / Trimestral & 1) \textbf{Registro de Viviendas Vacacionales} con \texttt{lat/lon} y plazas (para densidad VV en 250\,m/500\,m). 2) Valor tasado e IPV trimestral. \\
+    \rowcolor{LightBg} \textbf{INE — Atlas de Renta} & CSV + cartografía censal oficial & Anual & Renta neta media por persona y por hogar a nivel de \textbf{sección censal} (micro-barrios de $\sim$1.500 hab.). \\
+    \textbf{OpenStreetMap + IDECanarias} & Overpass API / Geofabrik / GRAFCAN & Trimestral & Distancia real a playas y costa, paradas de Guaguas/Global, colegios, hospitales, supermercados, parques y altitud. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Fuentes territoriales y de mercado 100\% abiertas para Gran Canaria.}
+\end{table}
+
+\subsection{Bloque 2: Estrategia Multi-Input para Anuncios Individuales}
+Dado que en España ningún organismo oficial publica precios vivienda por vivienda por privacidad, la capa de ingesta de anuncios implementa un \textbf{patrón Adapter (\texttt{BaseListingsConnector})} con \textbf{múltiples entradas desacopladas}:
+
+\begin{enumerate}
+  \item \textbf{\texttt{IdealistaAPIConnector} (API oficial OAuth2):} consume el endpoint oficial \texttt{POST /3.5/es/search} mediante credenciales en \texttt{.env}, con volumen reducido y estrictamente educativo/no comercial limitado a Gran Canaria.
+  \item \textbf{\texttt{SecondaryWebConnector} (scraping ético):} extractor HTTP respetuoso para portales locales o secundarios de Gran Canaria donde \texttt{robots.txt} y los Términos de Uso permitan la extracción automatizada.
+  \item \textbf{\texttt{SampleConnector} (modo reproducible offline):} dataset pequeño de muestra (sintético o anónimo en \texttt{data/sample/}) que garantiza que \texttt{pytest}, GitHub Actions y cualquier evaluador que clone el repositorio puedan ejecutar el sistema completo sin credenciales externas.
+\end{enumerate}
+
+\begin{callout}[TealAccent]{Valor Diferencial para tu CV: Ingesta Multi-Fuente y Entity Resolution}
+  Combinar dos inputs de anuncios (API oficial + conector web ético) obliga a resolver dos retos de \textbf{Senior Data Engineering}: (1) normalizar esquemas heterogéneos a un \textbf{contrato canónico único en \texttt{L1}} validado con \texttt{Pydantic/Pandera}, y (2) ejecutar \textbf{Entity Resolution / Deduplicación geoespacial} en PostGIS para detectar cuándo dos fuentes listan el mismo inmueble físico (por distancia en metros + superficie + habitaciones + tipología) y consolidar su historial real.
+\end{callout}
+
+\begin{warncallout}{Las 5 Reglas No Negociables de Ética, Scraping y Privacidad (RGPD)}
+  \begin{enumerate}
+    \item \textbf{Validar siempre \texttt{robots.txt} y Términos de Uso:} si una web prohíbe extracción automatizada en las rutas de anuncios, se descarta inmediatamente.
+    \item \textbf{Cero bypass técnico:} prohibido saltarse CAPTCHAs, protecciones anti-bot (Cloudflare/DataDome) o zonas con autenticación privada.
+    \item \textbf{Respeto al servidor (\textit{politeness}):} \textit{rate limiting} conservador (3--5\,s entre peticiones), \texttt{User-Agent} honesto e identificable, \textit{backoff} exponencial y caché local en \texttt{L0}.
+    \item \textbf{Cero datos personales (RGPD):} descartar siempre nombres de propietarios/agentes, teléfonos, correos y fotos con personas; conservar solo atributos técnicos del inmueble.
+    \item \textbf{Higiene del repositorio público:} \texttt{data/raw/}, \texttt{data/interim/} y \texttt{.env} permanecen siempre en \texttt{.gitignore}. Nunca redistribuir bases de datos de terceros en GitHub.
+  \end{enumerate}
+\end{warncallout}
+
+% =========================================================================
+% SECTION 3: SYSTEM ARCHITECTURE & STACK
+% =========================================================================
+\section{Arquitectura del Sistema y Stack Tecnológico}
+
+\subsection{Diagrama de Arquitectura End-to-End}
+La Figura~\ref{fig:arch} muestra el flujo completo desde las fuentes de datos hasta los motores de ML, la API y las herramientas visuales, con el \texttt{Data Quality Engine} actuando de forma transversal.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{fig_architecture.pdf}
+  \caption{Arquitectura end-to-end del sistema Real Estate Intelligence para Gran Canaria.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Stack Tecnológico Completo}
+Todas las tecnologías seleccionadas son \textit{open source} y utilizables sin costes de licencia comercial en entorno local y de portfolio:
+
+\renewcommand{\arraystretch}{1.24}
+\begin{table}[h!]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{L{2.8cm} L{3.6cm} Y}
+    \toprule
+    \rowcolor{Navy} \textcolor{white}{\textbf{Área}} & \textcolor{white}{\textbf{Tecnología}} & \textcolor{white}{\textbf{Motivo y Rol en el Sistema}} \\
+    \midrule
+    Lenguaje & \texttt{Python 3.11+} & Ecosistema estándar de ingeniería de datos, geoespacial y ML. \\
+    \rowcolor{LightBg} Procesamiento & \texttt{Polars} + \texttt{Pandas} & Transformaciones rápidas y tipadas con Polars; interoperabilidad ML con Pandas. \\
+    Contratos de datos & \texttt{Pydantic} + \texttt{Pandera} & Validación estricta de esquemas en ingesta (\texttt{L0/L1}) y calidad en \texttt{L2/L3}. \\
+    \rowcolor{LightBg} Base de datos & \texttt{PostgreSQL 16} & Persistencia relacional ACID e historial temporal de observaciones. \\
+    Geoespacial & \texttt{PostGIS} + \texttt{GeoPandas} & Índices \texttt{GIST}, \texttt{ST\_DWithin}, \texttt{ST\_Distance}, proyecciones \texttt{EPSG:25828}. \\
+    \rowcolor{LightBg} ML Principal & \texttt{CatBoost} & Manejo nativo de categóricas (barrios, tipologías) y pérdida cuantil para intervalos. \\
+    ML Adicional & \texttt{LightGBM} + \texttt{Scikit-learn} & Baselines (Mediana, Ridge, Random Forest), challenger y preprocesado sin leakage. \\
+    \rowcolor{LightBg} Explicabilidad & \texttt{SHAP} & Atribución local y global de variables para explicar cada valoración. \\
+    Experimentación & \texttt{MLflow} & Tracking de experimentos, artefactos, parámetros y registro de modelos. \\
+    \rowcolor{LightBg} Orquestación & \texttt{Prefect} & Pipelines programados, reintentos, observabilidad y flujos desacoplados. \\
+    API REST & \texttt{FastAPI} & Endpoints tipados, OpenAPI/Swagger y servicio desacoplado de inferencia. \\
+    \rowcolor{LightBg} Dashboard & \texttt{Streamlit} + \texttt{Plotly} + \texttt{Folium} & Interfaz analítica rápida con mapas interactivos y simulador de valoración. \\
+    Calidad y CI & \texttt{Pytest} + \texttt{Ruff} + \texttt{GitHub Actions} & Tests unitarios, tests anti-leakage, linting y verificación automática. \\
+    \rowcolor{LightBg} Contenedores & \texttt{Docker} + \texttt{Docker Compose} & Arranque reproducible de toda la plataforma con un solo comando. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Stack tecnológico oficial del proyecto.}
+\end{table}
+
+\subsection{Estructura Oficial del Repositorio}
+El workspace (\texttt{real-estate-intelligence-gc/}) sigue una estructura modular orientada a producción:
+
+{\footnotesize
+\begin{verbatim}
+real-estate-intelligence-gc/
+├── AGENTS.md                   # Reglas permanentes del workspace para el agente
+├── .agents/skills/             # Skills especializadas (ingesta, PostGIS, ML, delivery)
+├── .github/workflows/ci.yml    # CI: ruff + pytest offline con SampleConnector
+├── docker-compose.yml          # PostgreSQL+PostGIS, MLflow, FastAPI, Streamlit
+├── pyproject.toml              # Dependencias, Ruff y configuración de Pytest
+├── .env.example                # Plantilla de variables (sin secretos reales)
+├── data/
+│   ├── raw/                    # [gitignored] L0 snapshots fechados inmutables
+│   └── sample/                 # Muestra sintética/abierta para tests y CI
+├── docs/                       # Especificación técnica PDF y diagramas
+├── notebooks/                  # Exclusivamente EDA de Gran Canaria
+├── src/
+│   ├── ingestion/              # BaseListingsConnector + 5 conectores oficiales
+│   ├── warehouse/              # Migraciones SQL, modelos PostGIS y capas L0->L3
+│   ├── quality/                # Data Quality Engine (Pandera, bbox, RGPD, leakage)
+│   ├── ml/                     # Modelos A-E, SHAP, intervalos, drift y MLflow
+│   ├── pipelines/              # Flows de Prefect (ingesta, ETL, monitor, train)
+│   ├── api/                    # FastAPI (/v1/valuate, /v1/comparables, /v1/market)
+│   ├── dashboard/              # App Streamlit (mapas Gran Canaria + simulador)
+│   └── reporting/              # Motor de informes PDF profesionales
+└── tests/                      # Tests de ingesta, PostGIS, anti-leakage y API
+\end{verbatim}
+}
+
+% =========================================================================
+% SECTION 4: DATA ARCHITECTURE L0-L3
+% =========================================================================
+\section{Arquitectura de Datos Histórica (\texttt{L0} $\rightarrow$ \texttt{L3}) y PostGIS}
+
+\subsection{La Ventaja Estructural: Construir un Histórico}
+Guardar únicamente una fotografía actual permite entrenar un regresor básico, pero impide entender el mercado. Conservar \textbf{observaciones fechadas inmutables} habilita:
+\begin{itemize}
+  \item Medir \textbf{días en mercado} (\texttt{days\_on\_market}), \textbf{bajadas de precio} y anuncios retirados.
+  \item Aplicar \textbf{validación temporal estricta (\textit{out-of-time})} para evaluar cómo generaliza el modelo al futuro.
+  \item Estudiar tendencias por barrio y detectar \textit{Data/Concept Drift} antes de que el modelo se degrade.
+\end{itemize}
+
+\subsection{Detalle de las 4 Capas de Datos}
+
+\renewcommand{\arraystretch}{1.28}
+\begin{table}[h!]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{L{1.2cm} L{2.4cm} Y}
+    \toprule
+    \rowcolor{Navy} \textcolor{white}{\textbf{Capa}} & \textcolor{white}{\textbf{Nombre}} & \textcolor{white}{\textbf{Contenido, Transformaciones y Garantías}} \\
+    \midrule
+    \textbf{L0} & \textbf{Raw Data} & Datos originales intactos tal como llegan de cada fuente (JSON/CSV/GML), particionados por \texttt{source} y fecha (\texttt{dt=YYYY-MM-DD}), con \texttt{batch\_id} y \texttt{observed\_at}. Nunca se sobrescribe. \\
+    \rowcolor{LightBg} \textbf{L1} & \textbf{Clean \& Entity Resolution} & Normalización a esquema canónico (m\textsuperscript{2}, habitaciones, baños, planta, ascensor, estado, municipio INE de Gran Canaria, geometrías \texttt{EPSG:4326} y \texttt{EPSG:25828}). Deduplicación multi-fuente (\texttt{property\_entity\_id}) y línea temporal de precios (SCD). \\
+    \textbf{L2} & \textbf{Analytical (PostGIS)} & Variables analíticas y espaciales: €/m\textsuperscript{2}, evolución de precios, densidad de oferta, antigüedad del anuncio, \textbf{distancia a playas/costa}, \textbf{densidad de Vivienda Vacacional (250\,m/500\,m)}, renta censal (INE), año de construcción (Catastro), POIs (OSM) y diferencial frente al precio real de cierre (Notariado). \\
+    \rowcolor{LightBg} \textbf{L3} & \textbf{ML Dataset} & Snapshots \textit{point-in-time} (\texttt{feature\_as\_of\_date <= target\_observed\_at}) con exclusión explícita de variables con \textit{leakage}, particiones temporales y espaciales, y versionado determinista (\texttt{dataset\_version} + hash de esquema + commit SHA). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Arquitectura de datos por capas en PostgreSQL + PostGIS y Parquet.}
+\end{table}
+
+\subsection{Esquema Conceptual en PostgreSQL + PostGIS}
+Las tablas núcleo se diseñan con claves temporales e índices espaciales \texttt{GIST} sobre \texttt{geom\_utm} (\texttt{EPSG:25828}):
+\begin{itemize}
+  \item \texttt{l0\_ingestion\_batches} y \texttt{l0\_raw\_listings}: auditoría de ejecuciones, origen, timestamp y payload crudo.
+  \item \texttt{l1\_properties} y \texttt{l1\_listing\_observations}: entidad inmobiliaria deduplicada + tabla histórica de cada observación de precio, estado activo/retirado y contador de bajadas.
+  \item \texttt{l1\_catastro\_buildings}, \texttt{l1\_vv\_registry}, \texttt{l1\_ine\_income}, \texttt{l1\_notariado\_cp}, \texttt{l1\_osm\_pois}: capas territoriales oficiales indexadas espacialmente.
+  \item \texttt{l2\_property\_features} y \texttt{l2\_zone\_metrics}: vistas/tablas materializadas listas para comparables, dashboards y análisis de mercado.
+  \item \texttt{l3\_ml\_snapshots} y \texttt{ml\_prediction\_audit}: datasets versionados y registro trazable de cada predicción servida (\texttt{model\_version}, \texttt{dataset\_version}, fecha, intervalo y métricas).
+\end{itemize}
+
+% =========================================================================
+% SECTION 5: ML MODELS & MLOPS LIFECYCLE
+% =========================================================================
+\section{Especificación de los 5 Modelos y Ciclo de Vida MLOps}
+
+\subsection{Modelo A — Property Valuation Model (Prioridad Máxima)}
+\begin{itemize}
+  \item \textbf{Variables de entrada:} atributos internos (superficie, habitaciones, baños, planta, ascensor, estado, tipo de inmueble, terraza/garaje/piscina/vistas) + variables enriquecidas (año de construcción Catastro, municipio/barrio/CP, coordenadas, renta censal INE, distancia a costa/playas, densidad VV 500\,m, POIs OSM y precio medio histórico local \textit{point-in-time}).
+  \item \textbf{Escalera de modelos en \texttt{MLflow}:} (1) Baseline mediana €/m\textsuperscript{2} por zona y tipología, (2) Linear/Ridge Regression, (3) Random Forest, (4) \textbf{CatBoost} (candidato principal) y (5) \textbf{LightGBM} (challenger). El ganador se decide únicamente en datos no vistos.
+  \item \textbf{Protocolo de validación:} doble evaluación obligatoria: \textbf{split temporal (\textit{out-of-time})} para simular predicción futura y \textbf{Spatial CV (\textit{GroupKFold} por barrio/CP)} para medir generalización geográfica.
+  \item \textbf{Métricas de negocio (globales y segmentadas):} \texttt{MdAPE} (error porcentual mediano absoluto), \texttt{MAPE}, \texttt{MAE (€)}, \texttt{MAE (€/m\textsuperscript{2})}, \texttt{RMSE}, $R^2$ y cobertura de intervalos al 80\%, desglosadas por \textit{Las Palmas Capital}, \textit{Sur Turístico}, \textit{Área Metropolitana} y \textit{Medianías}.
+  \item \textbf{Salidas obligatorias:} precio estimado, intervalo de estimación (regresión cuantil $\alpha=0.1/0.9$ o \textit{Conformal Prediction}), €/m\textsuperscript{2} estimado, indicador de incertidumbre, diferencial frente al precio anunciado, top drivers \texttt{SHAP} y \texttt{model\_version}.
+\end{itemize}
+
+\subsection{Modelo B — Comparable Property Engine (Prioridad Alta)}
+Motor determinista y explicable de búsqueda y ranking (no IA generativa) que elimina el efecto ``caja negra'':
+\begin{enumerate}
+  \item \textbf{Filtrado espacial en PostGIS:} candidatos mediante \texttt{ST\_DWithin} con radio adaptativo (p.\,ej. 500\,m en zona urbana densa, hasta 2--3\,km en medianías), misma operación, tipología compatible y ventana temporal reciente.
+  \item \textbf{Ranking por similitud ponderada:} distancia compuesta normalizada sobre distancia geográfica, superficie, habitaciones, estado, año de construcción y frescura del anuncio.
+  \item \textbf{Salida explicable:} Top-$K$ comparables ordenados con puntuación de similitud y deltas explícitos ($\Delta$m\textsuperscript{2}, $\Delta$distancia, $\Delta$€/m\textsuperscript{2}).
+\end{enumerate}
+
+\subsection{Modelo C — Market Trend Engine (Prioridad Media)}
+Calcula series temporales por municipio, código postal y barrio: evolución del €/m\textsuperscript{2}, variación de oferta activa, entradas vs. retiradas, porcentaje de anuncios con rebaja y estacionalidad. \textbf{Regla metodológica estricta:} mantiene siempre separadas las curvas de \textbf{precio anunciado} de los \textbf{precios reales de cierre del Notariado} y el \textbf{valor tasado del ISTAC}.
+
+\subsection{Modelo D — Opportunity Detection (Prioridad Media)}
+Detecta señales y anomalías relevantes: inmuebles significativamente por debajo de la valoración y comparables, viviendas sobrevaloradas, bajadas sucesivas de precio, permanencia anormalmente larga o cambios bruscos en la oferta local.
+\begin{warncallout}{Política de Cautela — Nunca Etiquetar ``Gangas'' Automáticamente}
+  Una desviación negativa de precio puede deberse a necesidad de reforma integral, ocupación/cargas, mala orientación, errores del anuncio, normativa turística o escasez de comparables. El motor reporta \textbf{discrepancias estadísticas acompañadas de banderas de confianza y calidad de datos}, nunca afirmaciones de oportunidad garantizada.
+\end{warncallout}
+
+\clearpage
+\subsection{Modelo E — Market Monitoring y Ciclo MLOps (Anti-Obsolescencia)}
+Para garantizar que el sistema no quede obsoleto con el paso de los años, la ingesta continua está \textbf{estrictamente desacoplada} del reentrenamiento del modelo (Figura~\ref{fig:mlops}).
+
+\begin{figure}[ht!]
+  \centering
+  \includegraphics[width=\textwidth]{fig_mlops.pdf}
+  \caption{Ciclo de vida MLOps: ingesta programada, detección de drift y promoción Champion vs. Challenger.}
+  \label{fig:mlops}
+\end{figure}
+
+% =========================================================================
+% SECTION 6: DELIVERY, ROADMAP & PHASE 01
+% =========================================================================
+\section{Entrega de Producto, Estándares CV y Roadmap de Ejecución}
+
+\subsection{Contratos de API, Dashboard e Informes}
+\begin{itemize}
+  \item \textbf{FastAPI (\texttt{src/api/}):} \texttt{GET /health}, \texttt{POST /v1/valuate}, \texttt{POST /v1/comparables}, \texttt{GET /v1/market/trends} y \texttt{GET /v1/opportunities}, con esquemas \texttt{Pydantic}, documentación OpenAPI automática y bloque de trazabilidad en cada respuesta.
+  \item \textbf{Dashboard Streamlit (\texttt{src/dashboard/}):} mapa interactivo de Gran Canaria (\texttt{Folium/Plotly}) con capas de precio/m\textsuperscript{2}, densidad de Vivienda Vacacional, brecha frente al Notariado, simulador de valoración y explorador de comparables.
+  \item \textbf{Reporting Engine (\texttt{src/reporting/}):} exportación de un informe PDF profesional por inmueble con rango de valoración, factores \texttt{SHAP}, mapa y tabla de comparables, tendencia de la zona y pie de trazabilidad técnica.
+\end{itemize}
+
+\subsection{Roadmap de 15 Fases Agrupado en 3 Hitos Entregables}
+Para evitar proyectos interminables y contar cuanto antes con un repositorio enseñable en tu CV, las 15 fases originales se ejecutan en \textbf{3 versiones cerradas e incrementales}:
+
+\renewcommand{\arraystretch}{1.22}
+{\small
+\begin{longtable}{L{1.1cm} L{1.0cm} L{3.6cm} L{9.6cm}}
+  \toprule
+  \rowcolor{Navy} \textcolor{white}{\textbf{Hito}} & \textcolor{white}{\textbf{Fase}} & \textcolor{white}{\textbf{Bloque}} & \textcolor{white}{\textbf{Entregable Verificable}} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \rowcolor{Navy} \textcolor{white}{\textbf{Hito}} & \textcolor{white}{\textbf{Fase}} & \textcolor{white}{\textbf{Bloque}} & \textcolor{white}{\textbf{Entregable Verificable}} \\
+  \midrule
+  \endhead
+  \textbf{v1} & 01 & Investigación y diseño & Mapa de fuentes GC, arquitectura, esquema \texttt{L0–L3} y repo base. \\
+  \rowcolor{LightBg} \textbf{v1} & 02 & Data Foundation & \texttt{Docker Compose} (PostgreSQL + PostGIS + MLflow) y migraciones SQL. \\
+  \textbf{v1} & 03 & Data Pipeline & Conectores oficiales + \texttt{BaseListingsConnector} + limpieza \texttt{L0$\rightarrow$L2} y deduplicación. \\
+  \rowcolor{LightBg} \textbf{v1} & 04 & Exploratory Data Analysis & Notebook de EDA de Gran Canaria (micro-zonas, VV, Notariado, calidad). \\
+  \textbf{v1} & 05 & ML Baseline & Snapshot \texttt{L3} sin leakage + Baseline mediana/Ridge en \texttt{MLflow}. \\
+  \rowcolor{LightBg} \textbf{v1} & 06 & Property Valuation & CatBoost vs. LightGBM vs. RF, split temporal + Spatial CV e intervalos. \\
+  \midrule
+  \textbf{v2} & 07 & Comparable Engine & Motor geoespacial \texttt{PostGIS} + ranking ponderado y tests de similitud. \\
+  \rowcolor{LightBg} \textbf{v2} & 08 & Market Intelligence & Series temporales por zona separando precio anunciado vs. Notariado/ISTAC. \\
+  \textbf{v2} & 09 & Opportunity Detector & Detección de discrepancias, bajadas y permanencia con banderas de calidad. \\
+  \rowcolor{LightBg} \textbf{v2} & 10 & Market Monitor & Monitorización periódica de cambios, altas/bajas y salud de datos. \\
+  \midrule
+  \textbf{v3} & 11 & ML Lifecycle (MLOps) & Flows \texttt{Prefect}, detección de \textit{drift} y política \textit{Champion vs. Challenger}. \\
+  \rowcolor{LightBg} \textbf{v3} & 12 & API \& Dashboard & Servicio \texttt{FastAPI} + Dashboard interactivo \texttt{Streamlit} (mapas GC). \\
+  \textbf{v3} & 13 & Reporting Engine & Generación automática de informe PDF de valoración trazable. \\
+  \rowcolor{LightBg} \textbf{v3} & 14 & Productization & Documentación técnica/usuario, \texttt{CI/CD} offline y demo reproducible. \\
+  \textbf{v3} & 15 & Portfolio Showcase & Revisión final de métricas, casos de estudio reales de GC y \texttt{README} final. \\
+  \bottomrule
+  \caption{Roadmap de 15 fases organizado en los hitos entregables v1, v2 y v3.}
+\end{longtable}
+}
+
+\subsection{Arranque Inmediato y Configuración del Workspace}
+El directorio oficial del proyecto ya cuenta con la infraestructura de conocimiento para trabajar de forma consistente en la nueva conversación dedicada:
+
+\begin{itemize}
+  \item \textbf{\texttt{AGENTS.md}:} reglas permanentes de ingeniería, ética/privacidad, anti-leakage y estándares de calidad.
+  \item \textbf{\texttt{.agents/skills/gc-data-ingestion/}:} procedimientos de conectores multi-fuente + referencia de los 21 municipios INE de Gran Canaria y esquema canónico \texttt{L1}.
+  \item \textbf{\texttt{.agents/skills/postgis-data-layers/}:} migraciones, índices \texttt{GIST}, deduplicación y \textit{feature engineering} espacial.
+  \item \textbf{\texttt{.agents/skills/ml-valuation-lifecycle/}:} protocolo completo de los 5 modelos, validación temporal/espacial, SHAP y MLflow.
+  \item \textbf{\texttt{.agents/skills/re-gc-product-delivery/}:} Prefect, FastAPI, Streamlit, Reporting PDF, Docker y CI/CD.
+\end{itemize}
+
+\begin{callout}[Navy]{Primer Paso Técnico al Abrir la Nueva Conversación (Fase 01 $\rightarrow$ Fase 02)}
+  1) Inicializar \texttt{pyproject.toml}, \texttt{docker-compose.yml} (PostgreSQL 16 + PostGIS + MLflow) y \texttt{.env.example}.\\
+  2) Crear las migraciones SQL de las capas \texttt{L0–L3} con soporte histórico y geometrías \texttt{EPSG:25828}.\\
+  3) Implementar el primer conector oficial real (ISTAC Viviendas Vacacionales + Catastro INSPIRE para Las Palmas \texttt{35016}) junto con \texttt{SampleConnector} y sus tests en \texttt{Pytest}.
+\end{callout}
+
+\end{document}
