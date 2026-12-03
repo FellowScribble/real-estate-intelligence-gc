@@ -1,0 +1,67 @@
+# =============================================================================
+# Real Estate Intelligence — Gran Canaria
+# Stack reproducible (compatible con Docker Compose y Podman Compose)
+# Fase 02 (v1): PostgreSQL 16 + PostGIS y MLflow Tracking Server
+# En v3 (Fase 12) se añadirán aquí los servicios `api` (FastAPI) y `dashboard` (Streamlit).
+# =============================================================================
+
+services:
+  postgres:
+    image: docker.io/postgis/postgis:16-3.4
+    container_name: re_gc_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-re_gc_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-re_gc_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-real_estate_gc}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/warehouse/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-re_gc_user} -d ${POSTGRES_DB:-real_estate_gc}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.2
+    container_name: re_gc_mlflow
+    restart: unless-stopped
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow/mlflow.db
+      - --default-artifact-root
+      - /mlflow/artifacts
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  pgdata:
+  mlflow_data:
