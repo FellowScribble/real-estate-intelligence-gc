@@ -95,6 +95,8 @@ class ComparableMatch:
     year_built: int | None
     asking_price_eur: float
     asking_price_per_m2: float
+    latitude: float
+    longitude: float
     observed_at: str
     similarity_score: float
     delta_distance_m: float
@@ -248,6 +250,8 @@ def _build_match(
         year_built=candidate.year_built,
         asking_price_eur=round(candidate.asking_price_eur, 2),
         asking_price_per_m2=round(candidate.asking_price_per_m2, 2),
+        latitude=round(candidate.latitude, 6),
+        longitude=round(candidate.longitude, 6),
         observed_at=candidate.observed_at.astimezone(UTC).isoformat(),
         similarity_score=score,
         delta_distance_m=round(distance_m, 1),
