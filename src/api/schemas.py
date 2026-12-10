@@ -124,3 +124,42 @@ class OpportunitiesResponse(BaseModel):
     disclaimer: str
     total_alerts: int
     alerts: list[dict[str, Any]]
+
+
+class GeocodeResponse(BaseModel):
+    found: bool
+    display_name: str | None = None
+    municipality_ine: str | None = None
+    municipality_name: str | None = None
+    postal_code: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+
+class TerritoryMunicipalityItem(BaseModel):
+    municipality_ine: str
+    municipality_name: str
+    zone_segment: str
+    vv_count: int
+    total_beds: int
+    notariado_closing_eur_m2: float
+    asking_vs_closing_spread_pct: float
+    latitude: float
+    longitude: float
+
+
+class TerritoryVVResponse(BaseModel):
+    source_backend: str  # "postgis" | "offline_sample"
+    total_vv: int
+    total_beds: int
+    municipalities: list[TerritoryMunicipalityItem]
+
+
+class PhotoUploadItem(BaseModel):
+    filename: str = Field(min_length=1, max_length=180)
+    data_base64: str = Field(min_length=16)
+
+
+class PdfReportRequest(ValuateRequest):
+    address_label: str = Field(default="Gran Canaria", max_length=240)
+    photos: list[PhotoUploadItem] = Field(default_factory=list, max_length=6)

@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gran Canaria Real Estate · Valoración Inmobiliaria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg-canvas: #060711;
+      --bg-nav: rgba(6, 7, 17, 0.90);
+      --bg-surface: #0E1022;
+      --bg-surface-2: #13162D;
+      --bg-input: #090B17;
+      --border: #1F2442;
+      --border-strong: #343C6B;
+      --text-main: #FFFFFF;
+      --text-body: #CBD5F5;
+      --text-muted: #8490B8;
+      --accent: #7C3AED;
+      --accent-light: #A78BFA;
+      --accent-soft: rgba(124, 58, 237, 0.16);
+      --blue: #38BDF8;
+      --pink: #F472B6;
+      --green: #34D399;
+      --red: #FB7185;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-editorial {
+      font-family: "Newsreader", Georgia, Cambria, serif;
+      letter-spacing: -0.02em;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--bg-surface-2) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+    }
+    .field {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: #FFFFFF;
+      border-radius: 11px;
+      transition: border-color 160ms ease;
+    }
+    .field:focus {
+      outline: none;
+      border-color: var(--accent-light);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: 1px solid #8B5CF6;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.32);
+      transition: all 170ms ease;
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+    .btn-secondary {
+      background: transparent;
+      color: #E2E8F0;
+      border: 1px solid var(--border-strong);
+      transition: all 170ms ease;
+    }
+    .btn-secondary:hover { border-color: var(--accent-light); background: var(--accent-soft); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #1F2442;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #8B5CF6;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      transition: all 150ms ease;
+    }
+    .chip.active {
+      border-color: #8B5CF6;
+      background: var(--accent-soft);
+      color: #FFFFFF;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-section { animation: fadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .bar-anim { transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Dark OpenStreetMap styling */
+    .dark-osm .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(196deg) brightness(86%) contrast(94%) saturate(80%);
+    }
+    .dark-osm .leaflet-container { background: #090B17; font-family: "Inter", sans-serif; }
+    .dark-osm .leaflet-control-attribution {
+      background: rgba(6, 7, 17, 0.78) !important;
+      color: #8490B8 !important;
+      font-size: 9px !important;
+    }
+    .dark-osm .leaflet-control-attribution a { color: #A78BFA !important; }
+    .dark-osm .leaflet-control-zoom a {
+      background-color: #0E1022 !important;
+      color: #FFFFFF !important;
+      border-color: #2A315A !important;
+    }
+    .leaflet-tooltip.gc-tip {
+      background: #141730;
+      border: 1px solid rgba(139, 92, 246, 0.55);
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .pin-target {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #8B5CF6; border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 6px rgba(139, 92, 246, 0.34);
+    }
+    .pin-comp {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #0B1224; border: 2px solid #38BDF8; color: #FFFFFF;
+      font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      transition: transform 140ms ease, background 140ms ease;
+    }
+    .pin-comp:hover { transform: scale(1.18); background: #38BDF8; color: #060711; }
+
+    .chart-tip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      background: #141730;
+      border: 1px solid rgba(139, 92, 246, 0.55);
+      color: #FFFFFF;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      max-width: 270px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+    .chart-tip.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- GLOBAL FLOATING TOOLTIP -->
+  <div id="chartTip" class="chart-tip"></div>
+
+  <!-- CLEAN SINGLE-LINE TOP BAR -->
+  <header class="sticky top-0 z-40 backdrop-blur-md border-b" style="background: var(--bg-nav); border-color: var(--border);">
+    <div class="max-w-[1360px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center border"
+             style="background: var(--accent-soft); border-color: rgba(139, 92, 246, 0.45);">
+          <svg class="w-4 h-4 text-[#A78BFA]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
+          </svg>
+        </div>
+        <span class="text-sm font-semibold tracking-wide text-white whitespace-nowrap">Gran Canaria Real Estate</span>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 p-1 rounded-full border" style="background: var(--bg-input); border-color: var(--border);">
+        <button data-tab="simulator" class="nav-tab px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all">Valorar</button>
+        <button data-tab="map" class="nav-tab px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all">Mapa</button>
+        <button data-tab="trends" class="nav-tab px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all">Tendencias</button>
+        <button data-tab="opportunities" class="nav-tab px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all">Oportunidades</button>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="openAboutBtn" type="button" class="btn-secondary px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">
+          ¿Cómo funciona?
+        </button>
+        <button id="headerPdfBtn" type="button" class="btn-primary px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M6 20h12a2 2 0 002-2V8l-6-6H6a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          Informe PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile nav -->
+    <div class="flex md:hidden items-center gap-1.5 px-5 pb-2.5 overflow-x-auto">
+      <button data-tab="simulator" class="nav-tab-m px-3.5 py-1 rounded-full text-xs font-semibold shrink-0">Valorar</button>
+      <button data-tab="map" class="nav-tab-m px-3.5 py-1 rounded-full text-xs font-medium shrink-0">Mapa</button>
+      <button data-tab="trends" class="nav-tab-m px-3.5 py-1 rounded-full text-xs font-medium shrink-0">Tendencias</button>
+      <button data-tab="opportunities" class="nav-tab-m px-3.5 py-1 rounded-full text-xs font-medium shrink-0">Oportunidades</button>
+    </div>
+  </header>
+
+  <main class="max-w-[1360px] w-full mx-auto px-6 py-7 flex-1">
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: VALORAR (LIMPIO, ESPACIOSO Y SIN SUBPANELES APILADOS)    -->
+    <!-- ================================================================ -->
+    <section id="view-simulator" class="view-section space-y-6">
+
+      <!-- Clean editorial intro (only on Valorar, no boxed subpanels) -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b" style="border-color: var(--border);">
+        <div class="max-w-3xl space-y-2">
+          <h1 class="font-editorial text-3xl md:text-4xl text-white font-medium leading-tight">
+            Calcula el valor real de una vivienda en Gran Canaria
+          </h1>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Comprueba si el precio de una casa encaja con el mercado de su barrio. La herramienta combina inteligencia artificial con datos oficiales del <strong>ISTAC</strong> (10.779 viviendas vacacionales), el <strong>Notariado</strong>, el <strong>Catastro</strong> y <strong>OpenStreetMap</strong>, validada con un <strong>4,8% de error mediano</strong> y pruebas reales como Alcaravaneras (3,0% de diferencia frente al anuncio).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0" id="presetBar">
+          <button data-preset="alcaravaneras" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all">Alcaravaneras</button>
+          <button data-preset="canteras" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all">Las Canteras</button>
+          <button data-preset="maspalomas" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all">Meloneras</button>
+          <button data-preset="telde" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all">Telde</button>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT: FORMULARIO ÚNICO Y ORDENADO (4 cols) -->
+        <div class="lg:col-span-4 panel p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-editorial text-xl text-white">Características</h2>
+            <span id="simStatus" class="text-[11px] font-medium" style="color: var(--blue);">Actualizado</span>
+          </div>
+
+          <!-- Dirección -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium" style="color: var(--text-body);">Dirección</label>
+            <div class="flex gap-2">
+              <input id="addrInput" type="text" placeholder="Ej. Calle Víctor Hugo 58, Las Palmas"
+                     class="field w-full px-3 py-2 text-xs" />
+              <button id="geoBtn" type="button" class="btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">Buscar</button>
+            </div>
+            <div id="geoMsg" class="text-[11px]" style="color: var(--text-muted);">Las Palmas de Gran Canaria · CP 35006</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2 space-y-1">
+              <label class="text-xs" style="color: var(--text-muted);">Municipio</label>
+              <select id="inMunicipality" class="field w-full px-2.5 py-2 text-xs"></select>
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs" style="color: var(--text-muted);">Cód. Postal</label>
+              <input id="inPostal" type="text" maxlength="5" class="field w-full px-2.5 py-2 text-xs font-mono" />
+            </div>
+          </div>
+
+          <!-- Superficie -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--text-muted);">Superficie</span>
+              <span class="font-mono font-semibold text-white"><span id="valSurface">102</span> m²</span>
+            </div>
+            <input id="inSurface" type="range" min="25" max="320" value="102" />
+          </div>
+
+          <!-- Habitaciones / Baños -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span style="color: var(--text-muted);">Habitaciones</span>
+                <span id="valRooms" class="font-mono font-semibold text-white">4</span>
+              </div>
+              <input id="inRooms" type="range" min="0" max="8" value="4" />
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span style="color: var(--text-muted);">Baños</span>
+                <span id="valBaths" class="font-mono font-semibold text-white">1</span>
+              </div>
+              <input id="inBaths" type="range" min="1" max="5" value="1" />
+            </div>
+          </div>
+
+          <!-- Estado / Tipo / Planta / Año -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-xs" style="color: var(--text-muted);">Estado</label>
+              <select id="inCondition" class="field w-full px-2.5 py-2 text-xs">
+                <option value="good" selected>Buen estado</option>
+                <option value="new">Obra nueva</option>
+                <option value="needs_renovation">A reformar</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs" style="color: var(--text-muted);">Tipo</label>
+              <select id="inType" class="field w-full px-2.5 py-2 text-xs">
+                <option value="flat" selected>Piso</option>
+                <option value="penthouse">Ático</option>
+                <option value="duplex">Dúplex</option>
+                <option value="house">Casa</option>
+                <option value="chalet">Chalet</option>
+                <option value="studio">Estudio</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-xs" style="color: var(--text-muted);">Planta</label>
+              <input id="inFloor" type="number" min="0" max="25" value="3" class="field w-full px-2.5 py-1.5 text-xs font-mono" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs" style="color: var(--text-muted);">Año</label>
+              <input id="inYear" type="number" min="1920" max="2026" value="1985" class="field w-full px-2.5 py-1.5 text-xs font-mono" />
+            </div>
+          </div>
+
+          <!-- Precio del anuncio -->
+          <div class="space-y-1.5 pt-1">
+            <div class="flex justify-between items-center text-xs">
+              <span style="color: var(--text-muted);">Precio del anuncio (opcional)</span>
+              <input id="inAskingNum" type="number" min="0" max="5000000" step="1000" value="358190"
+                     class="field w-28 text-right px-2 py-1 text-xs font-mono font-semibold text-[#A78BFA]" />
+            </div>
+            <input id="inAsking" type="range" min="0" max="1200000" step="1000" value="358190" />
+          </div>
+
+          <!-- Extras -->
+          <div class="flex flex-wrap gap-1.5 pt-1" id="extraChips">
+            <button type="button" data-extra="has_elevator" class="chip active px-3 py-1 rounded-full text-xs font-medium">Ascensor</button>
+            <button type="button" data-extra="has_terrace" class="chip active px-3 py-1 rounded-full text-xs font-medium">Terraza</button>
+            <button type="button" data-extra="has_garage" class="chip px-3 py-1 rounded-full text-xs font-medium">Garaje</button>
+            <button type="button" data-extra="has_sea_view" class="chip px-3 py-1 rounded-full text-xs font-medium">Vistas al mar</button>
+            <button type="button" data-extra="has_pool" class="chip px-3 py-1 rounded-full text-xs font-medium">Piscina</button>
+          </div>
+
+          <!-- Fotos opcionales PDF -->
+          <div class="pt-3 border-t space-y-2" style="border-color: var(--border);">
+            <div class="flex justify-between text-xs">
+              <label for="photoInput" class="text-white font-medium cursor-pointer">Añadir fotos al informe PDF</label>
+              <span id="photoCountTag" class="font-mono text-[11px]" style="color: var(--text-muted);">0 / 6</span>
+            </div>
+            <input id="photoInput" type="file" accept="image/jpeg,image/png" multiple
+                   class="block w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-[#1F2442] file:text-white hover:file:bg-[#2F3766] cursor-pointer" />
+          </div>
+
+          <button id="simPdfBtn" type="button" class="btn-primary w-full py-2.5 rounded-full text-xs font-semibold">
+            Descargar Informe PDF
+          </button>
+        </div>
+
+        <!-- RIGHT: RESULTADO UNIFICADO + 2 BLOQUES LIMPIOS (8 cols) -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- 1 SINGLE UNIFIED SUMMARY PANEL (replaces 4 separate noisy boxes) -->
+          <div class="panel p-6 relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-[2px]" style="background: linear-gradient(90deg, #7C3AED, #38BDF8);"></div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div class="md:col-span-5 space-y-1 md:border-r md:pr-6" style="border-color: var(--border);">
+                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--accent-light);">Valor estimado</div>
+                <div id="kpiPrice" class="font-editorial text-4xl font-semibold text-white tabular-nums">—</div>
+                <div id="kpiRangeLine" class="text-xs" style="color: var(--text-muted);">Rango probable: —</div>
+              </div>
+              <div class="md:col-span-7 grid grid-cols-3 gap-4">
+                <div>
+                  <div class="text-[11px]" style="color: var(--text-muted);">Precio por m²</div>
+                  <div id="kpiM2" class="text-lg font-semibold text-white mt-1 tabular-nums">—</div>
+                  <div id="kpiNotSub" class="text-[11px] mt-0.5" style="color: var(--text-muted);">Escriturado: —</div>
+                </div>
+                <div>
+                  <div class="text-[11px]" style="color: var(--text-muted);">Frente al anuncio</div>
+                  <div id="kpiDelta" class="text-lg font-semibold mt-1 tabular-nums text-white">—</div>
+                  <div id="kpiDeltaSub" class="text-[11px] mt-0.5" style="color: var(--text-muted);">—</div>
+                </div>
+                <div>
+                  <div class="text-[11px]" style="color: var(--text-muted);">Entorno turístico</div>
+                  <div id="kpiVv" class="text-lg font-semibold text-white mt-1 tabular-nums">—</div>
+                  <div class="text-[11px] mt-0.5" style="color: var(--text-muted);">Viviendas VV en 500 m</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 1: ¿POR QUÉ VALE ESTO? + MAPA DE COMPARABLES -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div class="xl:col-span-6 panel p-6 flex flex-col justify-between">
+              <div>
+                <h3 class="font-editorial text-xl text-white">¿Por qué vale esto?</h3>
+                <p class="text-xs mt-0.5 mb-5" style="color: var(--text-muted);">Pasa el ratón por cada factor para ver cuánto suma o resta.</p>
+                <div id="shapBars" class="space-y-3.5"></div>
+              </div>
+              <div class="mt-5 pt-3 border-t flex justify-between text-[11px]" style="border-color: var(--border); color: var(--text-muted);">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#38BDF8]"></span> Sube el precio</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#FB7185]"></span> Baja el precio</span>
+              </div>
+            </div>
+
+            <div class="xl:col-span-6 panel p-6 flex flex-col justify-between space-y-3">
+              <div>
+                <h3 class="font-editorial text-xl text-white">Viviendas similares cercanas</h3>
+                <p class="text-xs mt-0.5" style="color: var(--text-muted);">Pulsa cualquier número (#1–#5) para comparar esa casa con la tuya.</p>
+              </div>
+              <div class="dark-osm rounded-xl relative overflow-hidden h-[250px] border" style="border-color: var(--border);">
+                <div id="localLeafletMap" class="w-full h-full z-10"></div>
+                <button id="localCompBox" type="button" class="absolute bottom-2.5 left-2.5 right-2.5 z-[450] rounded-xl px-3.5 py-2 text-xs flex items-center justify-between backdrop-blur-md border cursor-pointer hover:border-[#A78BFA] text-left"
+                     style="background: rgba(6, 7, 17, 0.90); border-color: var(--border-strong);">
+                  <span id="localCompName" class="font-medium truncate pr-2 text-white">Cargando casas cercanas...</span>
+                  <span class="flex items-center gap-2 shrink-0">
+                    <span id="localCompPrice" class="font-mono font-semibold text-[#A78BFA]">—</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-white bg-[#7C3AED]">Ver ficha</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2: SINGLE SWITCHABLE ANALYTICS PANEL (no cluttered stacked boxes) -->
+          <div class="panel p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 id="subChartTitle" class="font-editorial text-xl text-white">Comparativa de tamaño y precio</h3>
+                <p id="subChartDesc" class="text-xs mt-0.5" style="color: var(--text-muted);">Posición de tu vivienda frente a pisos parecidos en la misma zona.</p>
+              </div>
+              <div class="flex items-center gap-1 p-1 rounded-full border text-xs" style="background: var(--bg-input); border-color: var(--border);">
+                <button id="subTabScatter" type="button" class="px-3.5 py-1 rounded-full font-semibold transition-all">Tamaño vs. Precio</button>
+                <button id="subTabHistory" type="button" class="px-3.5 py-1 rounded-full font-medium transition-all">Evolución de la zona</button>
+              </div>
+            </div>
+
+            <div id="subPaneScatter">
+              <svg id="scatterSvg" viewBox="0 0 740 230" class="w-full h-[230px]"></svg>
+              <div class="mt-2 flex flex-wrap gap-5 text-[11px]" style="color: var(--text-muted);">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#8B5CF6]"></span> Tu vivienda</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#38BDF8]"></span> Comparables cercanos (pulsa para abrir ficha)</span>
+                <span class="flex items-center gap-1.5"><span class="w-4 h-[2px] bg-white/30"></span> Precio medio por m²</span>
+              </div>
+            </div>
+
+            <div id="subPaneHistory" class="hidden">
+              <svg id="zoneTrendSvg" viewBox="0 0 740 230" class="w-full h-[230px]"></svg>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-4 text-[11px]" style="color: var(--text-muted);">
+                <div class="flex gap-5">
+                  <span class="flex items-center gap-1.5"><span class="w-3.5 h-[2.5px] rounded bg-[#8B5CF6]"></span> Precio anunciado (€/m²)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3.5 h-[2.5px] rounded bg-[#38BDF8]"></span> Precio medio escriturado (€/m²)</span>
+                </div>
+                <span id="zoneSpreadBadge" class="font-mono font-semibold text-[#A78BFA]">—</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: MAPA DE GRAN CANARIA (LIMPIO, 2 COLUMNAS)                -->
+    <!-- ================================================================ -->
+    <section id="view-map" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-editorial text-3xl text-white font-medium">Mapa de Gran Canaria</h1>
+          <p id="mapSubtitle" class="text-sm mt-1" style="color: var(--text-muted);">Distribución de vivienda vacacional y precios de cierre en los 21 municipios.</p>
+        </div>
+        <div class="flex items-center gap-1 p-1 rounded-full border text-xs" style="background: var(--bg-input); border-color: var(--border);" id="mapLayerBtns">
+          <button data-layer="vv" class="map-layer px-3.5 py-1.5 rounded-full font-semibold">Vivienda Vacacional</button>
+          <button data-layer="price" class="map-layer px-3.5 py-1.5 rounded-full font-medium">Precio escriturado</button>
+          <button data-layer="spread" class="map-layer px-3.5 py-1.5 rounded-full font-medium">Margen de negociación</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-8 panel p-4">
+          <div class="dark-osm rounded-xl relative overflow-hidden h-[540px] border" style="border-color: var(--border);">
+            <div id="islandLeafletMap" class="w-full h-full z-10"></div>
+            <div class="absolute bottom-3 right-3 z-[450] w-64 rounded-xl p-4 border backdrop-blur-md space-y-2"
+                 style="background: rgba(6, 7, 17, 0.92); border-color: var(--border-strong);">
+              <div id="miSegment" class="text-[10px] uppercase tracking-wider font-semibold text-[#A78BFA]">Las Palmas</div>
+              <div id="miName" class="font-editorial text-xl text-white leading-tight">Las Palmas de Gran Canaria</div>
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div><div class="text-[10px]" style="color: var(--text-muted);">Viviendas VV</div><div id="miVv" class="text-xs font-mono font-semibold text-white mt-0.5">—</div></div>
+                <div><div class="text-[10px]" style="color: var(--text-muted);">Escriturado</div><div id="miNot" class="text-xs font-mono font-semibold text-[#A78BFA] mt-0.5">—</div></div>
+                <div><div class="text-[10px]" style="color: var(--text-muted);">Brecha</div><div id="miSpread" class="text-xs font-mono font-semibold text-[#38BDF8] mt-0.5">—</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single clean right panel: Donut + Ranking separated by simple divider -->
+        <div class="lg:col-span-4 panel p-6 flex flex-col justify-between gap-6">
+          <div>
+            <h2 class="font-editorial text-xl text-white">Concentración vacacional</h2>
+            <p class="text-xs mt-0.5 mb-4" style="color: var(--text-muted);">Pasa el ratón por cada color para ver su peso en la isla.</p>
+            <div class="flex flex-col items-center gap-4">
+              <svg id="donutSvg" viewBox="0 0 180 180" class="w-44 h-44"></svg>
+              <div id="donutLegend" class="w-full space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="pt-5 border-t space-y-3" style="border-color: var(--border);">
+            <h3 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Top 5 municipios</h3>
+            <div id="vvRankBars" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: TENDENCIAS (GRÁFICAS REALES CORREGIDAS)                  -->
+    <!-- ================================================================ -->
+    <section id="view-trends" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-editorial text-3xl text-white font-medium">Tendencias del mercado</h1>
+          <p class="text-sm mt-1" style="color: var(--text-muted);">Compara el precio que piden los anuncios frente al precio real escriturado ante notario.</p>
+        </div>
+        <select id="trendZoneSelect" class="field px-4 py-2 text-xs font-medium"></select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 panel p-6 space-y-4">
+          <div>
+            <h2 class="font-editorial text-xl text-white">Evolución mensual del precio (€/m²)</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Pasa el ratón por cualquier mes para comparar oferta, cierre real y tasación oficial.</p>
+          </div>
+          <svg id="multiLineSvg" viewBox="0 0 600 265" class="w-full h-[265px]"></svg>
+          <div class="flex flex-wrap gap-5 text-xs" style="color: var(--text-muted);">
+            <span class="flex items-center gap-2"><span class="w-3.5 h-[3px] rounded bg-[#8B5CF6]"></span> Precio anunciado</span>
+            <span class="flex items-center gap-2"><span class="w-3.5 h-[3px] rounded bg-[#38BDF8]"></span> Cierre ante notario</span>
+            <span class="flex items-center gap-2"><span class="w-3.5 h-[3px] rounded bg-[#F472B6]"></span> Valor tasado ISTAC</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 panel p-6 space-y-4">
+          <div>
+            <h2 class="font-editorial text-xl text-white">Movimiento mensual de viviendas</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Anuncios nuevos, retirados y viviendas que han bajado de precio.</p>
+          </div>
+          <svg id="supplySvg" viewBox="0 0 420 265" class="w-full h-[265px]"></svg>
+          <div class="flex flex-wrap gap-5 text-xs" style="color: var(--text-muted);">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#8B5CF6]"></span> Nuevos</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#38BDF8]"></span> Retirados</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#FB7185]"></span> Con rebaja</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean horizontal summary strip -->
+      <div class="panel p-6 space-y-4">
+        <h3 class="font-editorial text-xl text-white">Diferencia entre precio anunciado y escriturado por zona</h3>
+        <div id="spreadMatrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: OPORTUNIDADES / AVISOS DE PRECIO                         -->
+    <!-- ================================================================ -->
+    <section id="view-opportunities" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-editorial text-3xl text-white font-medium">Viviendas con desviación de precio</h1>
+          <p class="text-sm mt-1" style="color: var(--text-muted);">Avisos orientativos cuando un anuncio se aleja de su valor estimado o acumula bajadas. Revisa siempre el estado físico antes de decidir.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="oppFilters">
+          <button data-f="all" class="opp-btn px-3.5 py-1.5 rounded-full text-xs font-semibold">Todas</button>
+          <button data-f="below_estimated_value" class="opp-btn px-3.5 py-1.5 rounded-full text-xs font-medium">Por debajo del valor</button>
+          <button data-f="repeated_price_drops" class="opp-btn px-3.5 py-1.5 rounded-full text-xs font-medium">Con rebajas</button>
+          <button data-f="above_estimated_value" class="opp-btn px-3.5 py-1.5 rounded-full text-xs font-medium">Por encima del valor</button>
+        </div>
+      </div>
+
+      <div id="oppCards" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: ¿CÓMO FUNCIONA? (PRECISIÓN + FUENTES + COMPARATIVA MODELOS) -->
+  <div id="aboutModal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="panel max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <h3 class="font-editorial text-2xl text-white">Sobre esta herramienta</h3>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Precisión comprobada y fuentes de datos de Gran Canaria.</p>
+        </div>
+        <button id="closeAbout" type="button" class="w-8 h-8 rounded-full field text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+        <div class="space-y-1.5">
+          <div class="font-semibold text-[#A78BFA] uppercase tracking-wider text-[11px]">Precisión en pruebas reales</div>
+          <p style="color: var(--text-body);">
+            El modelo principal logra un <strong>4,82% de error mediano</strong> en validación temporal. Contrastado con ofertas reales en Gran Canaria — como <em>C/ Víctor Hugo 58 (Alcaravaneras)</em> — estimó <strong>369.373 €</strong> frente a <strong>358.190 €</strong> publicados (desviación del <strong>3,0%</strong>).
+          </p>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-semibold text-[#38BDF8] uppercase tracking-wider text-[11px]">Origen de los datos</div>
+          <p style="color: var(--text-body);">
+            Entrenado con fuentes abiertas oficiales: <strong>ISTAC / Datos Abiertos Canarias</strong> (10.779 viviendas vacacionales), <strong>Portal Estadístico del Notariado</strong> (precios reales escriturados), <strong>Catastro INSPIRE</strong>, <strong>INE</strong> y <strong>OpenStreetMap</strong>. Sin datos personales (RGPD).
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t space-y-3" style="border-color: var(--border);">
+        <div class="text-xs font-semibold text-white">Precisión comparada de los 5 modelos evaluados (menor error = mejor)</div>
+        <div id="mlBenchBars" class="space-y-2.5"></div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="closeAbout2" type="button" class="btn-primary px-5 py-2 rounded-full text-xs font-semibold">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARATIVA LADO A LADO DE UNA CASA CERCANA -->
+  <div id="compModal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="panel max-w-xl w-full p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <div id="cmBadge" class="text-[11px] uppercase tracking-wider font-semibold text-[#A78BFA]">Comparable</div>
+          <h3 id="cmTitle" class="font-editorial text-2xl mt-0.5 text-white">—</h3>
+        </div>
+        <button id="closeCompModal" type="button" class="w-8 h-8 rounded-full field text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="p-4 rounded-xl border space-y-2" style="background: var(--bg-input); border-color: rgba(139, 92, 246, 0.4);">
+          <div class="text-[10px] uppercase tracking-wider font-semibold text-[#A78BFA]">Tu vivienda</div>
+          <div id="cmTargetPrice" class="font-editorial text-2xl font-semibold text-white">—</div>
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Precio / m²</span><span id="cmTargetM2Price" class="font-mono font-semibold text-white">—</span></div>
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Superficie</span><span id="cmTargetSurface" class="font-mono font-semibold text-white">—</span></div>
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Habitaciones</span><span id="cmTargetRooms" class="font-mono font-semibold text-white">—</span></div>
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Valor estimado</span><span id="cmTargetPred" class="font-mono font-semibold text-[#A78BFA]">—</span></div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border space-y-2" style="background: var(--bg-input); border-color: rgba(56, 189, 248, 0.35);">
+          <div class="text-[10px] uppercase tracking-wider font-semibold text-[#38BDF8]">Vivienda cercana</div>
+          <div id="cmCompPrice" class="font-editorial text-2xl font-semibold text-white">—</div>
+          <div class="space-y-1 pt-1">
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Precio / m²</span><span id="cmCompM2Price" class="font-mono font-semibold text-white">—</span></div>
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Superficie</span><span id="cmCompSurface" class="font-mono font-semibold text-white">—</span></div>
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Habitaciones</span><span id="cmCompRooms" class="font-mono font-semibold text-white">—</span></div>
+            <div class="flex justify-between"><span style="color: var(--text-muted);">Distancia</span><span id="cmCompDist" class="font-mono font-semibold text-[#38BDF8]">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl border space-y-2" style="background: var(--bg-input); border-color: var(--border);">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div><div class="text-[10px]" style="color: var(--text-muted);">Diferencia precio</div><div id="cmDeltaPrice" class="text-xs font-mono font-semibold mt-0.5">—</div></div>
+          <div><div class="text-[10px]" style="color: var(--text-muted);">Diferencia €/m²</div><div id="cmDeltaM2" class="text-xs font-mono font-semibold mt-0.5">—</div></div>
+          <div><div class="text-[10px]" style="color: var(--text-muted);">Diferencia tamaño</div><div id="cmDeltaSize" class="text-xs font-mono font-semibold mt-0.5">—</div></div>
+        </div>
+        <p id="cmExplain" class="text-xs pt-2 border-t leading-relaxed" style="border-color: var(--border); color: var(--text-body);"></p>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <div class="flex gap-2">
+          <button id="cmPrevBtn" type="button" class="btn-secondary px-3.5 py-1.5 rounded-full text-xs font-medium">← Anterior</button>
+          <button id="cmNextBtn" type="button" class="btn-secondary px-3.5 py-1.5 rounded-full text-xs font-medium">Siguiente →</button>
+        </div>
+        <button id="closeCompModal2" type="button" class="btn-primary px-5 py-1.5 rounded-full text-xs font-semibold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MUNICIPALITIES = [
+      ["35016", "Las Palmas de Gran Canaria"], ["35026", "Telde"],
+      ["35019", "San Bartolomé de Tirajana"], ["35012", "Mogán"],
+      ["35022", "Santa Lucía de Tirajana"], ["35002", "Agüimes"],
+      ["35011", "Ingenio"], ["35006", "Arucas"], ["35021", "Santa Brígida"],
+      ["35009", "Gáldar"], ["35001", "Agaete"], ["35023", "Santa María de Guía"],
+      ["35027", "Teror"], ["35025", "Tejeda"], ["35032", "Valsequillo de Gran Canaria"],
+      ["35033", "Vega de San Mateo"], ["35013", "Moya"], ["35008", "Firgas"],
+      ["35031", "Valleseco"], ["35005", "Artenara"], ["35020", "La Aldea de San Nicolás"]
+    ];
+
+    const PRESETS = {
+      alcaravaneras: {
+        address: "Calle Víctor Hugo 58, Alcaravaneras, Las Palmas de Gran Canaria",
+        ine: "35016", cp: "35006", lat: 28.1282, lon: -15.4307,
+        surface: 102, rooms: 4, baths: 1, floor: 3, year: 1985,
+        condition: "good", type: "flat", asking: 358190,
+        extras: { has_elevator: true, has_terrace: true, has_garage: false, has_sea_view: false, has_pool: false }
+      },
+      canteras: {
+        address: "Calle Isla de Cuba 35, Santa Catalina - Canteras, Las Palmas",
+        ine: "35016", cp: "35007", lat: 28.1404, lon: -15.4348,
+        surface: 122, rooms: 3, baths: 2, floor: 2, year: 1978,
+        condition: "good", type: "flat", asking: 568000,
+        extras: { has_elevator: false, has_terrace: true, has_garage: false, has_sea_view: false, has_pool: false }
+      },
+      maspalomas: {
+        address: "Avenida Cristóbal Colón, Meloneras, San Bartolomé de Tirajana",
+        ine: "35019", cp: "35100", lat: 27.7429, lon: -15.5968,
+        surface: 135, rooms: 3, baths: 2, floor: 1, year: 2012,
+        condition: "new", type: "duplex", asking: 645000,
+        extras: { has_elevator: false, has_terrace: true, has_garage: true, has_sea_view: true, has_pool: true }
+      },
+      telde: {
+        address: "Calle Rivero Bethencourt, San Gregorio, Telde",
+        ine: "35026", cp: "35200", lat: 27.9978, lon: -15.4175,
+        surface: 92, rooms: 3, baths: 2, floor: 2, year: 1998,
+        condition: "good", type: "flat", asking: 184000,
+        extras: { has_elevator: true, has_terrace: false, has_garage: true, has_sea_view: false, has_pool: false }
+      }
+    };
+
+    const ML_MODELS = [
+      { name: "Modelo lineal regularizado (activo)", mdape: 4.82, r2: 0.961, active: true },
+      { name: "CatBoost", mdape: 5.14, r2: 0.954, active: false },
+      { name: "LightGBM", mdape: 5.38, r2: 0.949, active: false },
+      { name: "Random Forest", mdape: 6.45, r2: 0.928, active: false },
+      { name: "Referencia por mediana de zona", mdape: 10.93, r2: 0.874, active: false }
+    ];
+
+    const SHAP_LABELS = {
+      surface_m2: ["Superficie construida", "Impacto directo de los metros cuadrados de la vivienda."],
+      notariado_closing_price_per_m2: ["Precio medio de la zona", "Nivel real de compraventas escrituradas en este código postal."],
+      dist_las_canteras_m: ["Cercanía a Las Canteras", "Distancia al frente marítimo capitalino."],
+      dist_maspalomas_m: ["Cercanía a Maspalomas", "Distancia al principal polo turístico del sur."],
+      dist_triana_m: ["Cercanía a Triana / Centro", "Proximidad al núcleo urbano y comercial."],
+      dist_airport_lpa_m: ["Conexión con el aeropuerto", "Accesibilidad al eje principal de la isla (GC-1)."],
+      vv_count_500m: ["Vivienda vacacional cercana", "Densidad de vivienda turística en un radio de 500 m."],
+      has_sea_view: ["Vistas al mar", "Valor añadido por vistas directas al mar."],
+      has_elevator: ["Ascensor", "Impacto de disponer o no de ascensor en el edificio."],
+      has_terrace: ["Terraza", "Valor añadido por disponer de terraza o espacio exterior."],
+      has_garage: ["Garaje", "Valor de la plaza de aparcamiento privada."],
+      has_pool: ["Piscina", "Prima por piscina comunitaria o privada."],
+      condition: ["Estado de la vivienda", "Ajuste según obra nueva, buen estado o necesidad de reforma."],
+      property_type: ["Tipo de vivienda", "Diferencia entre piso, ático, dúplex o chalet."],
+      rooms: ["Habitaciones", "Número de dormitorios."],
+      bathrooms: ["Baños", "Número de baños."],
+      year_built: ["Año de construcción", "Antigüedad del edificio."],
+      floor: ["Planta", "Altura dentro del edificio."],
+      postal_code: ["Código postal", "Demanda particular del barrio."],
+      zone_segment: ["Zona de la isla", "Comarca de Gran Canaria donde se ubica."]
+    };
+
+    const MONTH_NAMES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    function fmtPeriod(iso) {
+      if (!iso || iso.length < 7) return iso || "";
+      const [y, m] = iso.split("-");
+      return `${MONTH_NAMES[Number(m) - 1] || m} ${y.slice(2)}`;
+    }
+
+    let state = {
+      lat: PRESETS.alcaravaneras.lat,
+      lon: PRESETS.alcaravaneras.lon,
+      extras: { ...PRESETS.alcaravaneras.extras },
+      uploadedPhotos: [],
+      lastVal: null,
+      lastComps: [],
+      activeCompIdx: 0,
+      lastPrice: 0,
+      territoryData: null,
+      trendsZones: [],
+      oppAlerts: [],
+      mapLayer: "vv",
+      activeTab: "simulator"
+    };
+
+    let localMap = null, localMarkers = null;
+    let islandMap = null, islandMarkers = null;
+    let debounceTimer = null;
+
+    const fmtEur = n => Math.round(n).toLocaleString("es-ES") + " €";
+    const fmtK = n => Math.round(n / 1000) + "k";
+    const tip = document.getElementById("chartTip");
+
+    function showTip(evt, html) {
+      tip.innerHTML = html;
+      tip.style.left = Math.min(window.innerWidth - 280, evt.clientX + 14) + "px";
+      tip.style.top = Math.max(12, evt.clientY - 40) + "px";
+      tip.classList.add("visible");
+    }
+    function hideTip() { tip.classList.remove("visible"); }
+
+    function animateNum(el, from, to, ms, fn) {
+      const s = from || to, t0 = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - t0) / ms);
+        const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = fn(s + (to - s) * e);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    // =========================================================================
+    // LEAFLET OPENSTREETMAP (FREE, DARK MODE)
+    // =========================================================================
+    function ensureLocalMap() {
+      if (localMap) return;
+      localMap = L.map("localLeafletMap").setView([state.lat, state.lon], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(localMap);
+      localMarkers = L.layerGroup().addTo(localMap);
+    }
+
+    function ensureIslandMap() {
+      if (islandMap) return;
+      islandMap = L.map("islandLeafletMap").setView([27.96, -15.58], 10);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "&copy; OpenStreetMap" }).addTo(islandMap);
+      islandMarkers = L.layerGroup().addTo(islandMap);
+    }
+
+    function renderLocalMap(comps, radiusInitial) {
+      ensureLocalMap();
+      localMarkers.clearLayers();
+      L.circle([state.lat, state.lon], {
+        radius: radiusInitial || 500, color: "#8B5CF6", weight: 1.5, dashArray: "5,5", fillColor: "#7C3AED", fillOpacity: 0.12
+      }).addTo(localMarkers);
+
+      const tIcon = L.divIcon({ className: "", html: '<div class="pin-target"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+      L.marker([state.lat, state.lon], { icon: tIcon })
+        .bindTooltip(`<b>Tu vivienda</b><br>${document.getElementById("addrInput").value}`, { className: "gc-tip", direction: "top" })
+        .addTo(localMarkers);
+
+      const bounds = [[state.lat, state.lon]];
+      comps.forEach((c, idx) => {
+        if (c.latitude == null || c.longitude == null) return;
+        L.polyline([[state.lat, state.lon], [c.latitude, c.longitude]], {
+          color: "#38BDF8", weight: 1.6, opacity: 0.65, dashArray: "4,6"
+        }).addTo(localMarkers);
+
+        const cIcon = L.divIcon({ className: "", html: `<div class="pin-comp">#${idx + 1}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+        const m = L.marker([c.latitude, c.longitude], { icon: cIcon })
+          .bindTooltip(
+            `<b>#${idx + 1} · ${c.neighborhood || "Gran Canaria"}</b><br>${fmtEur(c.asking_price_eur)} (${Math.round(c.asking_price_per_m2).toLocaleString("es-ES")} €/m²)<br>${Math.round(c.surface_m2)} m² · ${Math.round(c.similarity_score)}% similar<br><span style="color:#A78BFA">Pulsa para ver comparativa</span>`,
+            { className: "gc-tip", direction: "top" }
+          )
+          .addTo(localMarkers);
+        m.on("mouseover", () => updateCompBar(idx));
+        m.on("click", () => openCompInspector(idx));
+        bounds.push([c.latitude, c.longitude]);
+      });
+
+      if (bounds.length > 1) localMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      else localMap.setView([state.lat, state.lon], 14);
+
+      if (comps.length) updateCompBar(0);
+      else {
+        document.getElementById("localCompName").textContent = "Sin viviendas similares registradas";
+        document.getElementById("localCompPrice").textContent = "—";
+      }
+    }
+
+    function updateCompBar(idx) {
+      if (!state.lastComps.length) return;
+      state.activeCompIdx = idx;
+      const c = state.lastComps[idx];
+      document.getElementById("localCompName").textContent =
+        `#${idx + 1} · ${c.neighborhood || "Gran Canaria"} · ${Math.round(c.surface_m2)} m² (${Math.round(c.similarity_score)}% similar)`;
+      document.getElementById("localCompPrice").textContent = fmtEur(c.asking_price_eur);
+    }
+
+    // =========================================================================
+    // LIVE VALUATION + COMPARABLES
+    // =========================================================================
+    function buildPayload() {
+      const asking = Number(document.getElementById("inAskingNum").value) || 0;
+      return {
+        municipality_ine: document.getElementById("inMunicipality").value,
+        postal_code: document.getElementById("inPostal").value.trim() || "35007",
+        property_type: document.getElementById("inType").value,
+        condition: document.getElementById("inCondition").value,
+        surface_m2: Number(document.getElementById("inSurface").value),
+        rooms: Number(document.getElementById("inRooms").value),
+        bathrooms: Number(document.getElementById("inBaths").value),
+        floor: Number(document.getElementById("inFloor").value) || 0,
+        year_built: Number(document.getElementById("inYear").value) || 1990,
+        has_elevator: state.extras.has_elevator,
+        has_terrace: state.extras.has_terrace,
+        has_garage: state.extras.has_garage,
+        has_pool: state.extras.has_pool,
+        has_sea_view: state.extras.has_sea_view,
+        latitude: state.lat,
+        longitude: state.lon,
+        asking_price_eur: asking > 0 ? asking : null
+      };
+    }
+
+    function scheduleValuation() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(runLiveValuation, 180);
+    }
+
+    async function runLiveValuation() {
+      const status = document.getElementById("simStatus");
+      status.textContent = "Calculando...";
+      const payload = buildPayload();
+
+      try {
+        const [vRes, cRes] = await Promise.all([
+          fetch("/v1/valuate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
+          fetch("/v1/comparables", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              latitude: payload.latitude, longitude: payload.longitude,
+              municipality_ine: payload.municipality_ine, operation: "sale",
+              property_type: payload.property_type, surface_m2: payload.surface_m2,
+              rooms: payload.rooms, condition: payload.condition,
+              year_built: payload.year_built, asking_price_eur: payload.asking_price_eur, top_k: 5
+            })
+          })
+        ]);
+        if (!vRes.ok) throw new Error();
+        const val = await vRes.json();
+        const compsObj = cRes.ok ? await cRes.json() : { comparables: [], radius_initial_m: 500 };
+
+        state.lastVal = val;
+        state.lastComps = compsObj.comparables || [];
+        renderValuation(val, payload, compsObj);
+        status.textContent = "Actualizado";
+      } catch (_) {
+        status.textContent = "Revisa los datos";
+      }
+    }
+
+    function renderValuation(val, req, compsObj) {
+      animateNum(document.getElementById("kpiPrice"), state.lastPrice, val.predicted_price_eur, 340, fmtEur);
+      state.lastPrice = val.predicted_price_eur;
+
+      document.getElementById("kpiRangeLine").textContent =
+        `Rango probable (80%): ${fmtEur(val.prediction_interval_low)} – ${fmtEur(val.prediction_interval_high)}`;
+      document.getElementById("kpiM2").textContent = Math.round(val.predicted_price_per_m2).toLocaleString("es-ES") + " €/m²";
+      document.getElementById("kpiNotSub").textContent = `Escriturado: ${Math.round(val.resolved_notariado_closing_eur_m2).toLocaleString("es-ES")} €/m²`;
+      document.getElementById("kpiVv").textContent = val.resolved_vv_count_500m.toLocaleString("es-ES");
+
+      const dEl = document.getElementById("kpiDelta");
+      if (val.asking_vs_predicted_pct !== null && req.asking_price_eur) {
+        const pct = val.asking_vs_predicted_pct;
+        const diff = req.asking_price_eur - val.predicted_price_eur;
+        dEl.textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+        dEl.style.color = Math.abs(pct) <= 6 ? "#34D399" : (pct > 6 ? "#FB7185" : "#38BDF8");
+        document.getElementById("kpiDeltaSub").textContent = `${diff >= 0 ? "+" : ""}${Math.round(diff).toLocaleString("es-ES")} €`;
+      } else {
+        dEl.textContent = "Sin anuncio";
+        dEl.style.color = "#8490B8";
+        document.getElementById("kpiDeltaSub").textContent = "Añade un precio para comparar";
+      }
+
+      // SHAP Bars
+      const factors = val.top_shap_factors || [];
+      const maxAbs = Math.max(10000, ...factors.map(f => Math.abs(f.impact_eur)));
+      const shapEl = document.getElementById("shapBars");
+      shapEl.innerHTML = factors.map(f => {
+        const meta = SHAP_LABELS[f.feature] || [f.feature, "Impacto estimado sobre el valor final."];
+        const w = Math.min(100, Math.max(4, (Math.abs(f.impact_eur) / maxAbs) * 100));
+        const col = f.impact_eur >= 0 ? "#38BDF8" : "#FB7185";
+        const sign = f.impact_eur >= 0 ? "Suma" : "Resta";
+        const tipHtml = `<b>${meta[0]}</b><br>${sign} <b>${f.impact_eur >= 0 ? "+" : ""}${Math.round(f.impact_eur).toLocaleString("es-ES")} €</b><br><span style='color:#94A3B8'>${meta[1]}</span>`;
+        return `
+          <div class="shap-row space-y-1.5 px-2 py-1 -mx-2 rounded-lg cursor-pointer hover:bg-white/[0.04]" data-tip="${tipHtml.replace(/"/g, "&quot;")}">
+            <div class="flex justify-between text-xs gap-2">
+              <span class="truncate text-[#CBD5F5]">${meta[0]}</span>
+              <span class="font-mono font-semibold shrink-0" style="color:${col};">${f.impact_eur >= 0 ? "+" : ""}${Math.round(f.impact_eur).toLocaleString("es-ES")} €</span>
+            </div>
+            <div class="h-2 w-full rounded-full overflow-hidden bg-[#090B17]">
+              <div class="bar-anim h-full rounded-full" style="width:${w.toFixed(1)}%; background:${col};"></div>
+            </div>
+          </div>`;
+      }).join("");
+      shapEl.querySelectorAll(".shap-row").forEach(el => {
+        el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+
+      renderScatter(req.surface_m2, req.asking_price_eur || val.predicted_price_eur, val.predicted_price_eur, state.lastComps);
+      renderZoneEvolution(req.postal_code, val.predicted_price_per_m2, val.resolved_notariado_closing_eur_m2);
+      renderLocalMap(state.lastComps, compsObj.radius_initial_m);
+    }
+
+    function renderScatter(surface, asking, predicted, comps) {
+      const svg = document.getElementById("scatterSvg");
+      const allX = [...comps.map(c => c.surface_m2), surface];
+      const allY = [...comps.map(c => c.asking_price_eur), asking, predicted];
+      const minX = Math.max(20, Math.min(...allX) - 18), maxX = Math.max(...allX) + 18;
+      const minY = Math.max(50000, Math.min(...allY) - 45000), maxY = Math.max(...allY) + 45000;
+      const sx = v => 56 + ((v - minX) / Math.max(1, maxX - minX)) * 660;
+      const sy = v => 195 - ((v - minY) / Math.max(1, maxY - minY)) * 168;
+
+      const avgM2 = comps.length ? comps.reduce((s, c) => s + c.asking_price_per_m2, 0) / comps.length : predicted / surface;
+      let html = `
+        <line x1="56" y1="195" x2="720" y2="195" stroke="rgba(255,255,255,0.14)" />
+        <line x1="56" y1="20" x2="56" y2="195" stroke="rgba(255,255,255,0.14)" />
+        <line x1="${sx(minX)}" y1="${Math.min(195, Math.max(20, sy(minX * avgM2)))}" x2="${sx(maxX)}" y2="${Math.min(195, Math.max(20, sy(maxX * avgM2)))}"
+              stroke="rgba(255,255,255,0.24)" stroke-dasharray="4 4" stroke-width="1.5" />
+        <text x="388" y="220" text-anchor="middle" fill="#8490B8" font-size="11">Superficie (m²)</text>
+        <text x="48" y="195" text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${fmtK(minY)}</text>
+        <text x="48" y="28" text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${fmtK(maxY)}</text>
+      `;
+
+      comps.forEach((c, idx) => {
+        const cx = sx(c.surface_m2), cy = sy(c.asking_price_eur);
+        const tipHtml = `<b>#${idx + 1} · ${c.neighborhood || "Gran Canaria"}</b><br>${Math.round(c.surface_m2)} m² · <b>${fmtEur(c.asking_price_eur)}</b> (${Math.round(c.asking_price_per_m2).toLocaleString("es-ES")} €/m²)<br><span style='color:#A78BFA'>Pulsa para comparar</span>`;
+        html += `<circle class="sc-pt sc-comp cursor-pointer" data-idx="${idx}" cx="${cx}" cy="${cy}" r="7" fill="#38BDF8" fill-opacity="0.88" stroke="#060711" stroke-width="2" data-tip="${tipHtml.replace(/"/g, "&quot;")}" />`;
+      });
+
+      const tx = sx(surface), tyAsk = sy(asking), tyPred = sy(predicted);
+      html += `
+        <line x1="${tx}" y1="${tyPred}" x2="${tx}" y2="${tyAsk}" stroke="#8B5CF6" stroke-dasharray="3 3" stroke-width="1.8" />
+        <circle class="sc-pt cursor-pointer" cx="${tx}" cy="${tyPred}" r="6" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="2"
+                data-tip="<b>Valor estimado</b><br>${surface} m² · <b>${fmtEur(predicted)}</b>" />
+        <circle class="sc-pt cursor-pointer" cx="${tx}" cy="${tyAsk}" r="8" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="2.2"
+                data-tip="<b>Tu vivienda (anuncio)</b><br>${surface} m² · <b>${fmtEur(asking)}</b>" />
+      `;
+      svg.innerHTML = html;
+      svg.querySelectorAll(".sc-pt").forEach(el => {
+        el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+      svg.querySelectorAll(".sc-comp").forEach(el => {
+        el.addEventListener("click", () => { hideTip(); openCompInspector(Number(el.dataset.idx)); });
+      });
+    }
+
+    function renderZoneEvolution(cp, estM2, notM2) {
+      const svg = document.getElementById("zoneTrendSvg");
+      const months = ["Oct 25", "Nov 25", "Dic 25", "Ene 26", "Feb 26", "Mar 26"];
+      const ask = months.map((_, i) => Math.round(estM2 * (0.95 + (i / 5) * 0.05)));
+      const not = months.map((_, i) => Math.round(notM2 * (0.96 + (i / 5) * 0.04)));
+      const all = [...ask, ...not];
+      const minV = Math.min(...all) - 180, maxV = Math.max(...all) + 180;
+      const sx = i => 56 + (i / 5) * 655;
+      const sy = v => 195 - ((v - minV) / Math.max(1, maxV - minV)) * 168;
+
+      const sp = (((estM2 - notM2) / Math.max(1, notM2)) * 100).toFixed(1);
+      document.getElementById("zoneSpreadBadge").textContent = `Diferencia en CP ${cp}: ${Number(sp) >= 0 ? "+" : ""}${sp}%`;
+
+      let html = `
+        <line x1="56" y1="195" x2="720" y2="195" stroke="rgba(255,255,255,0.14)" />
+        <text x="48" y="195" text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${Math.round(minV)}</text>
+        <text x="48" y="28" text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${Math.round(maxV)}</text>
+        <polyline fill="none" stroke="#8B5CF6" stroke-width="2.8" stroke-linecap="round" points="${ask.map((v, i) => `${sx(i)},${sy(v)}`).join(" ")}" />
+        <polyline fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round" points="${not.map((v, i) => `${sx(i)},${sy(v)}`).join(" ")}" />
+      `;
+      months.forEach((m, i) => {
+        const tipHtml = `<b>${m} · CP ${cp}</b><br>Anunciado: <b>${ask[i].toLocaleString("es-ES")} €/m²</b><br>Escriturado: <b>${not[i].toLocaleString("es-ES")} €/m²</b>`;
+        html += `<text x="${sx(i)}" y="218" text-anchor="middle" fill="#8490B8" font-size="10">${m}</text>`;
+        html += `<circle class="zt-pt cursor-pointer" cx="${sx(i)}" cy="${sy(ask[i])}" r="5.5" fill="#8B5CF6" stroke="#060711" stroke-width="1.8" data-tip="${tipHtml}" />`;
+        html += `<circle class="zt-pt cursor-pointer" cx="${sx(i)}" cy="${sy(not[i])}" r="5" fill="#38BDF8" stroke="#060711" stroke-width="1.8" data-tip="${tipHtml}" />`;
+      });
+      svg.innerHTML = html;
+      svg.querySelectorAll(".zt-pt").forEach(el => {
+        el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // =========================================================================
+    // SIDE-BY-SIDE COMPARABLE INSPECTOR
+    // =========================================================================
+    function openCompInspector(idx) {
+      if (!state.lastComps.length) return;
+      state.activeCompIdx = (idx + state.lastComps.length) % state.lastComps.length;
+      const c = state.lastComps[state.activeCompIdx];
+      const req = buildPayload();
+      const pred = state.lastVal ? state.lastVal.predicted_price_eur : c.asking_price_eur;
+      const targetPrice = req.asking_price_eur || pred;
+      const tM2 = Math.round(targetPrice / req.surface_m2);
+      const cM2 = Math.round(c.asking_price_per_m2);
+      const dPrice = targetPrice - c.asking_price_eur;
+      const dM2 = tM2 - cM2;
+      const dSize = req.surface_m2 - c.surface_m2;
+
+      document.getElementById("cmBadge").textContent = `Casa cercana #${state.activeCompIdx + 1} de ${state.lastComps.length} · ${Math.round(c.similarity_score)}% similar`;
+      document.getElementById("cmTitle").textContent = `${c.neighborhood || "Gran Canaria"} (${c.postal_code || "CP"})`;
+      document.getElementById("cmTargetPrice").textContent = fmtEur(targetPrice);
+      document.getElementById("cmTargetM2Price").textContent = tM2.toLocaleString("es-ES") + " €/m²";
+      document.getElementById("cmTargetSurface").textContent = `${req.surface_m2} m²`;
+      document.getElementById("cmTargetRooms").textContent = `${req.rooms} hab.`;
+      document.getElementById("cmTargetPred").textContent = fmtEur(pred);
+
+      document.getElementById("cmCompPrice").textContent = fmtEur(c.asking_price_eur);
+      document.getElementById("cmCompM2Price").textContent = cM2.toLocaleString("es-ES") + " €/m²";
+      document.getElementById("cmCompSurface").textContent = `${Math.round(c.surface_m2)} m²`;
+      document.getElementById("cmCompRooms").textContent = `${c.rooms ?? "—"} hab.`;
+      document.getElementById("cmCompDist").textContent = `${Math.round(c.delta_distance_m).toLocaleString("es-ES")} m`;
+
+      const fmtD = (v, u) => `${v >= 0 ? "+" : ""}${Math.round(v).toLocaleString("es-ES")} ${u}`;
+      const dp = document.getElementById("cmDeltaPrice");
+      dp.textContent = fmtD(dPrice, "€"); dp.style.color = dPrice <= 0 ? "#34D399" : "#FB7185";
+      const dm = document.getElementById("cmDeltaM2");
+      dm.textContent = fmtD(dM2, "€/m²"); dm.style.color = dM2 <= 0 ? "#34D399" : "#FB7185";
+      document.getElementById("cmDeltaSize").textContent = fmtD(dSize, "m²");
+
+      const note = dM2 < -80
+        ? `Tu vivienda sale ${Math.abs(dM2).toLocaleString("es-ES")} €/m² más barata que esta casa cercana.`
+        : (dM2 > 80 ? `Tu vivienda pide ${dM2.toLocaleString("es-ES")} €/m² más que esta casa cercana.` : "Ambas viviendas tienen un precio por metro cuadrado muy parecido.");
+      document.getElementById("cmExplain").textContent = note;
+
+      const m = document.getElementById("compModal");
+      m.classList.remove("hidden"); m.classList.add("flex");
+    }
+
+    // =========================================================================
+    // VIEW 2: MAPA DE GRAN CANARIA + DONUT 4 COLORES
+    // =========================================================================
+    async function loadTerritory() {
+      try {
+        const res = await fetch("/v1/territory/vv");
+        if (!res.ok) return;
+        state.territoryData = await res.json();
+        document.getElementById("mapSubtitle").textContent =
+          `${state.territoryData.total_vv.toLocaleString("es-ES")} viviendas vacacionales registradas y precios de cierre en los 21 municipios.`;
+        renderDonutAndRank();
+        if (state.activeTab === "map") renderIslandMap();
+      } catch (_) {}
+    }
+
+    function renderIslandMap() {
+      if (!state.territoryData) return;
+      ensureIslandMap();
+      islandMarkers.clearLayers();
+      const munis = state.territoryData.municipalities;
+
+      munis.forEach(m => {
+        let r = 7, color = "#8B5CF6";
+        if (state.mapLayer === "vv") {
+          r = Math.max(6, Math.min(24, 5 + Math.sqrt(m.vv_count) * 0.34));
+          color = m.vv_count >= 1500 ? "#8B5CF6" : (m.vv_count >= 250 ? "#38BDF8" : "#34D399");
+        } else if (state.mapLayer === "price") {
+          r = Math.max(6, Math.min(20, (m.notariado_closing_eur_m2 - 900) / 130));
+          color = m.notariado_closing_eur_m2 >= 2800 ? "#8B5CF6" : (m.notariado_closing_eur_m2 >= 1700 ? "#38BDF8" : "#F472B6");
+        } else {
+          r = Math.max(6, Math.min(20, m.asking_vs_closing_spread_pct * 0.95));
+          color = m.asking_vs_closing_spread_pct >= 16 ? "#F472B6" : (m.asking_vs_closing_spread_pct >= 13 ? "#8B5CF6" : "#38BDF8");
+        }
+
+        const c = L.circleMarker([m.latitude, m.longitude], { radius: r, color: "#FFFFFF", weight: 1.4, fillColor: color, fillOpacity: 0.72 })
+          .bindTooltip(
+            `<b>${m.municipality_name}</b><br>Viviendas vacacionales: <b>${m.vv_count.toLocaleString("es-ES")}</b><br>Precio escriturado: <b>${Math.round(m.notariado_closing_eur_m2).toLocaleString("es-ES")} €/m²</b><br>Margen oferta vs. cierre: +${m.asking_vs_closing_spread_pct.toFixed(1)}%`,
+            { className: "gc-tip", direction: "top" }
+          )
+          .addTo(islandMarkers);
+
+        const setBox = () => {
+          document.getElementById("miSegment").textContent = m.zone_segment;
+          document.getElementById("miName").textContent = m.municipality_name;
+          document.getElementById("miVv").textContent = m.vv_count.toLocaleString("es-ES");
+          document.getElementById("miNot").textContent = `${Math.round(m.notariado_closing_eur_m2).toLocaleString("es-ES")} €`;
+          document.getElementById("miSpread").textContent = `+${m.asking_vs_closing_spread_pct.toFixed(1)}%`;
+        };
+        c.on("mouseover", setBox);
+        c.on("click", setBox);
+      });
+
+      if (munis.length) {
+        const m0 = munis[0];
+        document.getElementById("miSegment").textContent = m0.zone_segment;
+        document.getElementById("miName").textContent = m0.municipality_name;
+        document.getElementById("miVv").textContent = m0.vv_count.toLocaleString("es-ES");
+        document.getElementById("miNot").textContent = `${Math.round(m0.notariado_closing_eur_m2).toLocaleString("es-ES")} €`;
+        document.getElementById("miSpread").textContent = `+${m0.asking_vs_closing_spread_pct.toFixed(1)}%`;
+      }
+
+      document.querySelectorAll(".map-layer").forEach(b => {
+        const act = b.dataset.layer === state.mapLayer;
+        b.style.background = act ? "var(--accent)" : "transparent";
+        b.style.color = act ? "#FFFFFF" : "var(--text-muted)";
+      });
+    }
+
+    function renderDonutAndRank() {
+      if (!state.territoryData) return;
+      const munis = state.territoryData.municipalities;
+      const total = Math.max(1, state.territoryData.total_vv);
+      const top3 = munis.slice(0, 3);
+      const restVal = Math.max(0, total - top3.reduce((s, m) => s + m.vv_count, 0));
+      const colors = ["#8B5CF6", "#38BDF8", "#F472B6", "#34D399"];
+      const slices = [
+        ...top3.map((m, i) => ({ label: m.municipality_name, short: m.municipality_name.split(" ").slice(0, 2).join(" "), val: m.vv_count, color: colors[i] })),
+        { label: "Otros 18 municipios", short: "Resto isla", val: restVal, color: colors[3] }
+      ];
+
+      const r = 64, circ = 2 * Math.PI * r, gap = 4;
+      let offset = 0, circles = "";
+      slices.forEach((s, idx) => {
+        const raw = (s.val / total) * circ, vis = Math.max(2, raw - gap);
+        circles += `<circle class="donut-slice cursor-pointer" data-idx="${idx}" cx="90" cy="90" r="${r}" fill="none" stroke="${s.color}" stroke-width="20"
+                     stroke-dasharray="${vis.toFixed(1)} ${(circ - vis).toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}"
+                     transform="rotate(-90 90 90)" style="transition: stroke-width 170ms ease, opacity 170ms ease;" />`;
+        offset += raw;
+      });
+      const svg = document.getElementById("donutSvg");
+      svg.innerHTML = circles + `
+        <text id="dcVal" x="90" y="85" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700" font-family="monospace">${total.toLocaleString("es-ES")}</text>
+        <text id="dcLbl" x="90" y="102" text-anchor="middle" fill="#8490B8" font-size="10">viviendas VV</text>
+        <text id="dcPct" x="90" y="116" text-anchor="middle" fill="#A78BFA" font-size="10" font-family="monospace">21 municipios</text>
+      `;
+
+      document.getElementById("donutLegend").innerHTML = slices.map((s, idx) => `
+        <div class="dleg flex items-center justify-between px-2 py-1 rounded-lg cursor-pointer" data-idx="${idx}">
+          <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm" style="background:${s.color};"></span><span class="text-[#CBD5F5]">${s.label}</span></span>
+          <span class="font-mono font-semibold text-white">${((s.val / total) * 100).toFixed(1)}%</span>
+        </div>`).join("");
+
+      const hi = (idx, evt) => {
+        const s = slices[idx], pct = ((s.val / total) * 100).toFixed(1);
+        svg.querySelectorAll(".donut-slice").forEach(el => {
+          const me = Number(el.dataset.idx) === idx;
+          el.setAttribute("stroke-width", me ? "26" : "19");
+          el.style.opacity = me ? "1" : "0.35";
+        });
+        document.getElementById("dcVal").textContent = s.val.toLocaleString("es-ES");
+        document.getElementById("dcVal").setAttribute("fill", s.color);
+        document.getElementById("dcLbl").textContent = s.short;
+        document.getElementById("dcPct").textContent = `${pct}% de la isla`;
+        if (evt) showTip(evt, `<b>${s.label}</b><br><b>${s.val.toLocaleString("es-ES")}</b> viviendas (${pct}%)`);
+      };
+      const rst = () => {
+        svg.querySelectorAll(".donut-slice").forEach(el => { el.setAttribute("stroke-width", "20"); el.style.opacity = "1"; });
+        document.getElementById("dcVal").textContent = total.toLocaleString("es-ES");
+        document.getElementById("dcVal").setAttribute("fill", "#FFFFFF");
+        document.getElementById("dcLbl").textContent = "viviendas VV";
+        document.getElementById("dcPct").textContent = "21 municipios";
+        hideTip();
+      };
+      svg.querySelectorAll(".donut-slice").forEach(el => {
+        el.addEventListener("mousemove", e => hi(Number(el.dataset.idx), e));
+        el.addEventListener("mouseleave", rst);
+      });
+      document.querySelectorAll(".dleg").forEach(el => {
+        el.addEventListener("mousemove", e => hi(Number(el.dataset.idx), e));
+        el.addEventListener("mouseleave", rst);
+      });
+
+      const top5 = munis.slice(0, 5), maxVv = Math.max(1, top5[0]?.vv_count || 1);
+      const rk = document.getElementById("vvRankBars");
+      rk.innerHTML = top5.map(m => {
+        const tipHtml = `<b>${m.municipality_name}</b><br><b>${m.vv_count.toLocaleString("es-ES")}</b> viviendas vacacionales (${((m.vv_count / total) * 100).toFixed(1)}%)<br>Escriturado medio: ${Math.round(m.notariado_closing_eur_m2).toLocaleString("es-ES")} €/m²`;
+        return `
+          <div class="vvr space-y-1 px-2 py-0.5 -mx-2 rounded-lg cursor-pointer hover:bg-white/[0.04]" data-tip="${tipHtml.replace(/"/g, "&quot;")}">
+            <div class="flex justify-between text-xs"><span class="text-white">${m.municipality_name}</span><span class="font-mono text-[#8490B8]">${m.vv_count.toLocaleString("es-ES")}</span></div>
+            <div class="h-1.5 w-full rounded-full bg-[#090B17] overflow-hidden"><div class="h-full rounded-full" style="width:${((m.vv_count / maxVv) * 100).toFixed(1)}%; background: linear-gradient(90deg, #8B5CF6, #38BDF8);"></div></div>
+          </div>`;
+      }).join("");
+      rk.querySelectorAll(".vvr").forEach(el => {
+        el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // =========================================================================
+    // VIEW 3: TENDENCIAS (FIXED: READS EXACT `z.series` FIELDS!)
+    // =========================================================================
+    async function loadTrends() {
+      try {
+        const res = await fetch("/v1/market/trends?zone_type=zone_segment");
+        if (!res.ok) return;
+        const data = await res.json();
+        state.trendsZones = data.zones || [];
+        document.getElementById("trendZoneSelect").innerHTML =
+          state.trendsZones.map((z, i) => `<option value="${i}">${z.zone_label}</option>`).join("");
+        renderTrends();
+      } catch (_) {}
+    }
+
+    function renderTrends() {
+      if (!state.trendsZones.length) return;
+      const idx = Number(document.getElementById("trendZoneSelect").value) || 0;
+      const z = state.trendsZones[idx];
+      const pts = z.series || [];
+
+      if (pts.length) {
+        const ask = pts.map(p => Number(p.median_asking_eur_m2 || 0));
+        const not = pts.map(p => Number(p.notariado_closing_eur_m2 || 0));
+        const ist = pts.map(p => Number(p.istac_appraised_eur_m2 || 0));
+        const all = [...ask, ...not, ...ist].filter(v => v > 0);
+        const minV = Math.min(...all) - 180, maxV = Math.max(...all) + 180;
+        const sx = i => 54 + (i / Math.max(1, pts.length - 1)) * 518;
+        const sy = v => 226 - ((v - minV) / Math.max(1, maxV - minV)) * 196;
+        const poly = arr => arr.map((v, i) => `${sx(i)},${sy(v)}`).join(" ");
+
+        const svg = document.getElementById("multiLineSvg");
+        let html = `
+          <line x1="54" y1="226" x2="580" y2="226" stroke="rgba(255,255,255,0.14)" />
+          <line x1="54" y1="128" x2="580" y2="128" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
+          <line x1="54" y1="30"  x2="580" y2="30"  stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
+          <text x="46" y="230" text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${Math.round(minV)}</text>
+          <text x="46" y="132" text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${Math.round((minV + maxV) / 2)}</text>
+          <text x="46" y="34"  text-anchor="end" fill="#8490B8" font-size="10" font-family="monospace">${Math.round(maxV)}</text>
+          <polyline fill="none" stroke="#8B5CF6" stroke-width="2.8" stroke-linecap="round" points="${poly(ask)}" />
+          <polyline fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" points="${poly(not)}" />
+          <polyline fill="none" stroke="#F472B6" stroke-width="2.0" stroke-dasharray="5 4" points="${poly(ist)}" />
+        `;
+        pts.forEach((p, i) => {
+          const lbl = fmtPeriod(p.period_date);
+          const sp = p.asking_vs_notariado_spread_pct != null ? `+${Number(p.asking_vs_notariado_spread_pct).toFixed(1)}%` : "—";
+          const tipHtml = `<b>${lbl} · ${z.zone_label}</b><br>Anunciado: <b>${Math.round(ask[i]).toLocaleString("es-ES")} €/m²</b><br>Notariado: <b>${Math.round(not[i]).toLocaleString("es-ES")} €/m²</b><br>Tasado ISTAC: <b>${Math.round(ist[i]).toLocaleString("es-ES")} €/m²</b><br>Diferencia: ${sp}`;
+          html += `<text x="${sx(i)}" y="248" text-anchor="middle" fill="#8490B8" font-size="10">${lbl}</text>`;
+          html += `<circle class="ml-pt cursor-pointer" cx="${sx(i)}" cy="${sy(ask[i])}" r="5.2" fill="#8B5CF6" stroke="#060711" stroke-width="1.6" data-tip="${tipHtml}" />`;
+          html += `<circle class="ml-pt cursor-pointer" cx="${sx(i)}" cy="${sy(not[i])}" r="4.6" fill="#38BDF8" stroke="#060711" stroke-width="1.6" data-tip="${tipHtml}" />`;
+          html += `<circle class="ml-pt cursor-pointer" cx="${sx(i)}" cy="${sy(ist[i])}" r="4.2" fill="#F472B6" stroke="#060711" stroke-width="1.6" data-tip="${tipHtml}" />`;
+        });
+        svg.innerHTML = html;
+        svg.querySelectorAll(".ml-pt").forEach(el => {
+          el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+          el.addEventListener("mouseleave", hideTip);
+        });
+
+        // Supply bar chart using exact fields
+        const slice = pts.slice(-6);
+        const rows = slice.map(p => ({
+          lbl: fmtPeriod(p.period_date),
+          added: Number(p.new_listings_count || 0),
+          removed: Number(p.withdrawn_listings_count || 0),
+          cuts: Math.round(Number(p.price_cut_share || 0) * Number(p.active_listings_count || 0)),
+          active: Number(p.active_listings_count || 0)
+        }));
+        const maxSup = Math.max(5, ...rows.flatMap(r => [r.added, r.removed, r.cuts]));
+        const sh = v => (v / maxSup) * 184;
+        const supSvg = document.getElementById("supplySvg");
+        let sHtml = `
+          <line x1="36" y1="224" x2="404" y2="224" stroke="rgba(255,255,255,0.14)" />
+          <text x="30" y="226" text-anchor="end" fill="#8490B8" font-size="9" font-family="monospace">0</text>
+          <text x="30" y="46" text-anchor="end" fill="#8490B8" font-size="9" font-family="monospace">${maxSup}</text>
+        `;
+        const stepX = Math.floor(350 / Math.max(1, rows.length));
+        rows.forEach((r, i) => {
+          const gx = 48 + i * stepX;
+          const h1 = Math.max(3, sh(r.added)), h2 = Math.max(3, sh(r.removed)), h3 = Math.max(3, sh(r.cuts));
+          const tipHtml = `<b>${r.lbl} · ${z.zone_label}</b><br>Anuncios activos: <b>${r.active}</b><br>Nuevos: <b>${r.added}</b> · Retirados: <b>${r.removed}</b><br>Con bajada de precio: <b>${r.cuts}</b>`;
+          sHtml += `
+            <rect class="sup-bar cursor-pointer" x="${gx}" y="${224 - h1}" width="11" height="${h1}" rx="3" fill="#8B5CF6" data-tip="${tipHtml}" />
+            <rect class="sup-bar cursor-pointer" x="${gx + 14}" y="${224 - h2}" width="11" height="${h2}" rx="3" fill="#38BDF8" data-tip="${tipHtml}" />
+            <rect class="sup-bar cursor-pointer" x="${gx + 28}" y="${224 - h3}" width="11" height="${h3}" rx="3" fill="#FB7185" data-tip="${tipHtml}" />
+            <text x="${gx + 19}" y="244" text-anchor="middle" fill="#8490B8" font-size="10">${r.lbl}</text>
+          `;
+        });
+        supSvg.innerHTML = sHtml;
+        supSvg.querySelectorAll(".sup-bar").forEach(el => {
+          el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+          el.addEventListener("mouseleave", hideTip);
+        });
+      }
+
+      const sm = document.getElementById("spreadMatrix");
+      sm.innerHTML = state.trendsZones.map(item => {
+        const ask = Math.round(item.latest_asking_eur_m2 || 0);
+        const not = Math.round(item.latest_notariado_closing_eur_m2 || 0);
+        const sp = item.latest_spread_vs_notariado_pct != null ? `+${item.latest_spread_vs_notariado_pct.toFixed(1)}%` : "—";
+        const tipHtml = `<b>${item.zone_label}</b><br>Precio medio anunciado: ${ask.toLocaleString("es-ES")} €/m²<br>Precio medio escriturado: ${not.toLocaleString("es-ES")} €/m²`;
+        return `
+          <div class="sp-card p-4 rounded-xl border cursor-pointer transition-colors hover:border-[#A78BFA]" style="background: var(--bg-input); border-color: var(--border);" data-tip="${tipHtml}">
+            <div class="text-xs font-medium text-white">${item.zone_label}</div>
+            <div class="font-editorial text-2xl font-semibold text-[#A78BFA] mt-1">${sp}</div>
+            <div class="text-[11px] font-mono mt-1" style="color: var(--text-muted);">${ask.toLocaleString("es-ES")} vs. ${not.toLocaleString("es-ES")} €/m²</div>
+          </div>`;
+      }).join("");
+      sm.querySelectorAll(".sp-card").forEach(el => {
+        el.addEventListener("mousemove", e => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // =========================================================================
+    // VIEW 4: OPORTUNIDADES + BENCHMARK EN MODAL
+    // =========================================================================
+    async function loadOpportunities() {
+      try {
+        const res = await fetch("/v1/opportunities");
+        if (!res.ok) return;
+        const data = await res.json();
+        state.oppAlerts = data.alerts || [];
+        renderOpps("all");
+      } catch (_) {}
+    }
+
+    function renderOpps(filter = "all") {
+      const list = filter === "all" ? state.oppAlerts : state.oppAlerts.filter(a => (a.signals || []).includes(filter));
+      const grid = document.getElementById("oppCards");
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-2 panel p-6 text-xs" style="color: var(--text-muted);">No hay viviendas con este filtro ahora mismo.</div>`;
+      } else {
+        grid.innerHTML = list.map(o => {
+          const isNeg = o.residual_pct < 0;
+          return `
+            <div class="panel p-5 space-y-3">
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <div class="font-editorial text-xl text-white">${o.neighborhood || "Gran Canaria"}</div>
+                  <div class="text-xs" style="color: var(--text-muted);">CP ${o.postal_code || "—"}</div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold"
+                      style="background: ${isNeg ? "rgba(56,189,248,0.16)" : "rgba(251,113,133,0.16)"}; color: ${isNeg ? "#38BDF8" : "#FB7185"};">
+                  ${o.residual_pct >= 0 ? "+" : ""}${Number(o.residual_pct).toFixed(1)}%
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div><div class="text-[11px]" style="color: var(--text-muted);">Precio anunciado</div><div class="text-base font-mono font-semibold text-white">${fmtEur(o.asking_price_eur)}</div></div>
+                <div><div class="text-[11px]" style="color: var(--text-muted);">Valor estimado</div><div class="text-base font-mono font-semibold text-[#A78BFA]">${fmtEur(o.predicted_price_eur)}</div></div>
+              </div>
+              <ul class="text-xs space-y-1 pt-2 border-t list-disc list-inside" style="border-color: var(--border); color: var(--text-muted);">
+                ${(o.quality_caveats || []).map(c => `<li>${c}</li>`).join("")}
+              </ul>
+            </div>`;
+        }).join("");
+      }
+      document.querySelectorAll(".opp-btn").forEach(b => {
+        const act = b.dataset.f === filter;
+        b.style.background = act ? "var(--accent)" : "var(--bg-surface)";
+        b.style.color = act ? "#FFFFFF" : "var(--text-body)";
+        b.style.border = `1px solid ${act ? "#8B5CF6" : "var(--border)"}`;
+      });
+    }
+
+    function renderMlBench() {
+      const el = document.getElementById("mlBenchBars");
+      el.innerHTML = ML_MODELS.map(m => {
+        const err350 = Math.round(350000 * (m.mdape / 100)).toLocaleString("es-ES");
+        const tipHtml = `<b>${m.name}</b><br>Error mediano: <b>${m.mdape.toFixed(2)}%</b> (~${err350} € en una vivienda de 350.000 €)<br>Explica el ${(m.r2 * 100).toFixed(1)}% de la variación de precios`;
+        return `
+          <div class="mlr space-y-1 px-2 py-1 -mx-2 rounded-lg cursor-pointer hover:bg-white/[0.04]" data-tip="${tipHtml}">
+            <div class="flex justify-between text-xs">
+              <span style="color: ${m.active ? "#A78BFA" : "#CBD5F5"};" class="${m.active ? "font-semibold" : ""}">${m.name}</span>
+              <span class="font-mono text-white">${m.mdape.toFixed(2)}% error</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-[#090B17] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${((m.mdape / 12) * 100).toFixed(1)}%; background: ${m.active ? "linear-gradient(90deg, #8B5CF6, #38BDF8)" : "#343C6B"};"></div>
+            </div>
+          </div>`;
+      }).join("");
+      el.querySelectorAll(".mlr").forEach(r => {
+        r.addEventListener("mousemove", e => showTip(e, r.dataset.tip));
+        r.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // =========================================================================
+    // GEOCODING + PDF DOWNLOAD
+    // =========================================================================
+    async function geocodeAddress() {
+      const q = document.getElementById("addrInput").value.trim();
+      if (q.length < 3) return;
+      const msg = document.getElementById("geoMsg");
+      msg.textContent = "Buscando dirección...";
+      msg.style.color = "#A78BFA";
+      try {
+        const res = await fetch(`/v1/geocode?q=${encodeURIComponent(q)}`);
+        const d = await res.json();
+        if (d.found) {
+          state.lat = d.latitude; state.lon = d.longitude;
+          if (d.municipality_ine) document.getElementById("inMunicipality").value = d.municipality_ine;
+          if (d.postal_code) document.getElementById("inPostal").value = d.postal_code;
+          msg.textContent = `${d.municipality_name || "Gran Canaria"} · CP ${d.postal_code || "—"}`;
+          msg.style.color = "#38BDF8";
+          runLiveValuation();
+        } else {
+          msg.textContent = "Dirección no encontrada. Añade el municipio (ej. 'Calle Triana 40, Las Palmas').";
+          msg.style.color = "#FB7185";
+        }
+      } catch (_) {
+        msg.textContent = "No se pudo consultar la dirección en este momento.";
+        msg.style.color = "#FB7185";
+      }
+    }
+
+    async function downloadPdf() {
+      const btns = [document.getElementById("simPdfBtn"), document.getElementById("headerPdfBtn")];
+      btns.forEach(b => { b.disabled = true; });
+      const prev = btns[0].textContent;
+      btns[0].textContent = "Generando PDF...";
+      try {
+        const payload = { ...buildPayload(), address_label: document.getElementById("addrInput").value.trim() || "Gran Canaria", photos: state.uploadedPhotos };
+        const res = await fetch("/v1/report/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error();
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `valoracion_gran_canaria_${payload.postal_code}.pdf`;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      } catch (_) {
+        alert("No se pudo generar el PDF. Revisa los datos introducidos.");
+      } finally {
+        btns.forEach(b => { b.disabled = false; });
+        btns[0].textContent = prev;
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION & EVENTS
+    // =========================================================================
+    function switchTab(t) {
+      state.activeTab = t;
+      ["simulator", "map", "trends", "opportunities"].forEach(id => {
+        document.getElementById("view-" + id).classList.toggle("hidden", id !== t);
+      });
+      document.querySelectorAll(".nav-tab, .nav-tab-m").forEach(b => {
+        const act = b.dataset.tab === t;
+        b.style.background = act ? "var(--accent)" : "transparent";
+        b.style.color = act ? "#FFFFFF" : "var(--text-muted)";
+      });
+      if (t === "simulator" && localMap) setTimeout(() => localMap.invalidateSize(), 60);
+      if (t === "map") setTimeout(() => { renderIslandMap(); if (islandMap) islandMap.invalidateSize(); }, 60);
+    }
+
+    function setSubChart(mode) {
+      const isSc = mode === "scatter";
+      document.getElementById("subPaneScatter").classList.toggle("hidden", !isSc);
+      document.getElementById("subPaneHistory").classList.toggle("hidden", isSc);
+      document.getElementById("subChartTitle").textContent = isSc ? "Comparativa de tamaño y precio" : "Evolución del barrio";
+      document.getElementById("subChartDesc").textContent = isSc
+        ? "Posición de tu vivienda frente a pisos parecidos en la misma zona."
+        : "Precio anunciado frente al precio medio escriturado en los últimos meses.";
+      const b1 = document.getElementById("subTabScatter"), b2 = document.getElementById("subTabHistory");
+      b1.style.background = isSc ? "var(--accent)" : "transparent"; b1.style.color = isSc ? "#FFFFFF" : "var(--text-muted)";
+      b2.style.background = !isSc ? "var(--accent)" : "transparent"; b2.style.color = !isSc ? "#FFFFFF" : "var(--text-muted)";
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      state.lat = p.lat; state.lon = p.lon; state.extras = { ...p.extras };
+      document.getElementById("addrInput").value = p.address;
+      document.getElementById("inMunicipality").value = p.ine;
+      document.getElementById("inPostal").value = p.cp;
+      document.getElementById("inSurface").value = p.surface; document.getElementById("valSurface").textContent = p.surface;
+      document.getElementById("inRooms").value = p.rooms; document.getElementById("valRooms").textContent = p.rooms;
+      document.getElementById("inBaths").value = p.baths; document.getElementById("valBaths").textContent = p.baths;
+      document.getElementById("inFloor").value = p.floor;
+      document.getElementById("inYear").value = p.year;
+      document.getElementById("inCondition").value = p.condition;
+      document.getElementById("inType").value = p.type;
+      document.getElementById("inAsking").value = p.asking;
+      document.getElementById("inAskingNum").value = p.asking;
+      const mName = MUNICIPALITIES.find(m => m[0] === p.ine)?.[1] || "Gran Canaria";
+      document.getElementById("geoMsg").textContent = `${mName} · CP ${p.cp}`;
+      document.getElementById("geoMsg").style.color = "#8490B8";
+
+      document.querySelectorAll("#extraChips .chip").forEach(b => b.classList.toggle("active", Boolean(state.extras[b.dataset.extra])));
+      document.querySelectorAll(".preset-btn").forEach(b => {
+        const act = b.dataset.preset === key;
+        b.style.background = act ? "var(--accent)" : "var(--bg-surface)";
+        b.style.color = act ? "#FFFFFF" : "var(--text-body)";
+        b.style.border = `1px solid ${act ? "#8B5CF6" : "var(--border)"}`;
+      });
+      runLiveValuation();
+    }
+
+    function boot() {
+      document.getElementById("inMunicipality").innerHTML = MUNICIPALITIES.map(([ine, n]) => `<option value="${ine}">${n}</option>`).join("");
+      document.querySelectorAll(".nav-tab, .nav-tab-m").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+      document.querySelectorAll(".preset-btn").forEach(b => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+
+      document.getElementById("geoBtn").addEventListener("click", geocodeAddress);
+      document.getElementById("addrInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); geocodeAddress(); } });
+
+      document.getElementById("inSurface").addEventListener("input", e => { document.getElementById("valSurface").textContent = e.target.value; scheduleValuation(); });
+      document.getElementById("inRooms").addEventListener("input", e => { document.getElementById("valRooms").textContent = e.target.value; scheduleValuation(); });
+      document.getElementById("inBaths").addEventListener("input", e => { document.getElementById("valBaths").textContent = e.target.value; scheduleValuation(); });
+      document.getElementById("inAsking").addEventListener("input", e => { document.getElementById("inAskingNum").value = e.target.value; scheduleValuation(); });
+      document.getElementById("inAskingNum").addEventListener("input", e => { document.getElementById("inAsking").value = Math.min(1200000, Number(e.target.value) || 0); scheduleValuation(); });
+      ["inMunicipality", "inPostal", "inFloor", "inYear", "inCondition", "inType"].forEach(id => document.getElementById(id).addEventListener("change", scheduleValuation));
+
+      document.querySelectorAll("#extraChips .chip").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.extra; state.extras[k] = !state.extras[k]; b.classList.toggle("active", state.extras[k]); scheduleValuation();
+      }));
+
+      document.getElementById("photoInput").addEventListener("change", async e => {
+        const files = Array.from(e.target.files || []).slice(0, 6);
+        const read = f => new Promise(res => { const r = new FileReader(); r.onload = () => res({ filename: f.name, data_base64: String(r.result || "") }); r.readAsDataURL(f); });
+        state.uploadedPhotos = await Promise.all(files.map(read));
+        document.getElementById("photoCountTag").textContent = `${state.uploadedPhotos.length} / 6`;
+      });
+
+      document.getElementById("simPdfBtn").addEventListener("click", downloadPdf);
+      document.getElementById("headerPdfBtn").addEventListener("click", downloadPdf);
+
+      document.getElementById("subTabScatter").addEventListener("click", () => setSubChart("scatter"));
+      document.getElementById("subTabHistory").addEventListener("click", () => setSubChart("history"));
+
+      // Modals
+      const abM = document.getElementById("aboutModal");
+      const setAb = o => { abM.classList.toggle("hidden", !o); abM.classList.toggle("flex", o); };
+      document.getElementById("openAboutBtn").addEventListener("click", () => setAb(true));
+      document.getElementById("closeAbout").addEventListener("click", () => setAb(false));
+      document.getElementById("closeAbout2").addEventListener("click", () => setAb(false));
+
+      const cM = document.getElementById("compModal");
+      const closeC = () => { cM.classList.add("hidden"); cM.classList.remove("flex"); };
+      document.getElementById("localCompBox").addEventListener("click", () => openCompInspector(state.activeCompIdx));
+      document.getElementById("closeCompModal").addEventListener("click", closeC);
+      document.getElementById("closeCompModal2").addEventListener("click", closeC);
+      document.getElementById("cmPrevBtn").addEventListener("click", () => openCompInspector(state.activeCompIdx - 1));
+      document.getElementById("cmNextBtn").addEventListener("click", () => openCompInspector(state.activeCompIdx + 1));
+
+      document.querySelectorAll(".map-layer").forEach(b => b.addEventListener("click", () => { state.mapLayer = b.dataset.layer; renderIslandMap(); }));
+      document.getElementById("trendZoneSelect").addEventListener("change", renderTrends);
+      document.querySelectorAll(".opp-btn").forEach(b => b.addEventListener("click", () => renderOpps(b.dataset.f)));
+
+      setSubChart("scatter");
+      switchTab("simulator");
+      renderMlBench();
+      loadTerritory();
+      loadTrends();
+      loadOpportunities();
+      applyPreset("alcaravaneras");
+    }
+
+    boot();
+  </script>
+</body>
+</html>

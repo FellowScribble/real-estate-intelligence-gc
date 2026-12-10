@@ -1,21 +1,29 @@
 """Aplicación FastAPI principal — Real Estate Intelligence (Gran Canaria)."""
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse, Response
 
 from src.api.schemas import (
     ComparablesRequest,
     ComparablesResponse,
+    GeocodeResponse,
     HealthResponse,
     MarketTrendsResponse,
     OpportunitiesResponse,
+    PdfReportRequest,
     ShapFactorResponse,
+    TerritoryVVResponse,
     ValuateRequest,
     ValuateResponse,
 )
 from src.api.service import RealEstateIntelligenceService, get_service
+from src.ingestion.geocoding import geocode_gran_canaria_address
+from src.warehouse.municipalities import MUNICIPALITIES_BY_INE
 
+WEB_INDEX_PATH = Path(__file__).resolve().parents[1] / "web" / "index.html"
 ServiceDep = Annotated[RealEstateIntelligenceService, Depends(get_service)]
 
 app = FastAPI(
@@ -27,6 +35,14 @@ app = FastAPI(
     ),
     version="0.3.0",
 )
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def serve_web_app() -> HTMLResponse:
+    """Sirve la aplicación web interactiva de Real Estate Intelligence — Gran Canaria."""
+    if not WEB_INDEX_PATH.exists():
+        raise HTTPException(status_code=404, detail="Interfaz web no encontrada.")
+    return HTMLResponse(content=WEB_INDEX_PATH.read_text(encoding="utf-8"))
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
@@ -122,4 +138,46 @@ def get_opportunities(
         disclaimer=disclaimer,
         total_alerts=len(alerts),
         alerts=[a.to_dict() for a in alerts],
+    )
+
+
+@app.get("/v1/geocode", response_model=GeocodeResponse, tags=["Territory"])
+def geocode_address(
+    q: Annotated[str, Query(min_length=3, max_length=200, description="Dirección en Gran Canaria")],
+) -> GeocodeResponse:
+    """Geocodifica una dirección dentro de Gran Canaria mediante OpenStreetMap Nominatim."""
+    geo = geocode_gran_canaria_address(q)
+    if geo is None:
+        return GeocodeResponse(found=False)
+    muni = MUNICIPALITIES_BY_INE.get(geo.municipality_ine)
+    return GeocodeResponse(
+        found=True,
+        display_name=geo.display_name,
+        municipality_ine=geo.municipality_ine,
+        municipality_name=muni.name if muni else None,
+        postal_code=geo.postal_code,
+        latitude=geo.latitude,
+        longitude=geo.longitude,
+    )
+
+
+@app.get("/v1/territory/vv", response_model=TerritoryVVResponse, tags=["Territory"])
+def get_territory_vv(service: ServiceDep) -> TerritoryVVResponse:
+    """Devuelve distribución municipal de Viviendas Vacacionales (ISTAC / PostGIS)."""
+    return TerritoryVVResponse(**service.get_territory_vv_summary())
+
+
+@app.post("/v1/report/pdf", tags=["Reporting"])
+def create_valuation_pdf(request: PdfReportRequest, service: ServiceDep) -> Response:
+    """Genera y descarga el informe ejecutivo de valoración en formato PDF (A4)."""
+    try:
+        pdf_bytes = service.generate_pdf_report(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    filename = f"valoracion_gran_canaria_{request.postal_code}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

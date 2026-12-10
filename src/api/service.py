@@ -1,12 +1,18 @@
 """Capa de servicio compartida entre FastAPI y el Dashboard Streamlit."""
 
+import base64
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from src.analytics.eda import (
+    compute_gran_canaria_eda,
+    load_eda_inputs_from_db,
+    load_eda_inputs_offline,
+)
 from src.analytics.market_trends import build_demo_gran_canaria_trends
-from src.api.schemas import ComparablesRequest, ValuateRequest
+from src.api.schemas import ComparablesRequest, PdfReportRequest, ValuateRequest
 from src.config import get_settings
 from src.ml.comparables import (
     ComparableSearchResult,
@@ -22,8 +28,9 @@ from src.ml.opportunities import (
 )
 from src.ml.train_valuation import DEFAULT_CHAMPION_PATH, run_full_valuation_benchmark
 from src.ml.valuation_engine import PropertyValuationEngine, ValuationPrediction
+from src.reporting.pdf_report import PropertyReportInput, generate_valuation_pdf
 from src.warehouse.db import check_postgis_health, get_connection
-from src.warehouse.municipalities import MUNICIPALITIES_BY_INE
+from src.warehouse.municipalities import GRAN_CANARIA_MUNICIPALITIES, MUNICIPALITIES_BY_INE
 from src.warehouse.pipeline import GRAN_CANARIA_HUBS, haversine_distance_m
 
 # Coordenadas y referencias rápidas por zona típica de Gran Canaria (para formularios/API)
@@ -120,6 +127,41 @@ _DEFAULT_NOTARIADO_BY_SEGMENT: dict[str, float] = {
     "Medianías": 1350.0,
     "Norte / Noroeste": 1580.0,
     "Oeste": 1280.0,
+}
+
+_DEFAULT_SPREAD_BY_SEGMENT: dict[str, float] = {
+    "Las Palmas": 18.4,
+    "Sur Turístico": 15.2,
+    "Área Metropolitana": 14.1,
+    "Sureste": 14.4,
+    "Medianías": 11.8,
+    "Norte / Noroeste": 10.6,
+    "Oeste": 10.2,
+}
+
+# Centroides geográficos (WGS84) de los 21 municipios oficiales de Gran Canaria
+GC_MUNICIPALITY_COORDS: dict[str, tuple[float, float]] = {
+    "35001": (28.1003, -15.7014),  # Agaete
+    "35002": (27.9054, -15.4461),  # Agüimes
+    "35005": (28.0203, -15.6458),  # Artenara
+    "35006": (28.1185, -15.5234),  # Arucas
+    "35008": (28.1069, -15.5625),  # Firgas
+    "35009": (28.1444, -15.6561),  # Gáldar
+    "35011": (27.9219, -15.4411),  # Ingenio
+    "35012": (27.8124, -15.7248),  # Mogán
+    "35013": (28.1103, -15.5836),  # Moya
+    "35016": (28.1235, -15.4363),  # Las Palmas de Gran Canaria
+    "35019": (27.7689, -15.5860),  # San Bartolomé de Tirajana
+    "35020": (27.9889, -15.7800),  # La Aldea de San Nicolás
+    "35021": (28.0339, -15.5008),  # Santa Brígida
+    "35022": (27.8445, -15.4442),  # Santa Lucía de Tirajana
+    "35023": (28.1389, -15.6328),  # Santa María de Guía
+    "35025": (27.9974, -15.6148),  # Tejeda
+    "35026": (27.9978, -15.4175),  # Telde
+    "35027": (28.0592, -15.5472),  # Teror
+    "35031": (28.0500, -15.5750),  # Valleseco
+    "35032": (27.9897, -15.4981),  # Valsequillo de Gran Canaria
+    "35033": (28.0094, -15.5333),  # Vega de San Mateo
 }
 
 
@@ -317,6 +359,124 @@ class RealEstateIntelligenceService:
         if signal:
             alerts = [a for a in alerts if signal in a.signals]
         return MANDATORY_CAUTION_DISCLAIMER, alerts
+
+    def get_territory_vv_summary(self) -> dict[str, Any]:
+        """Devuelve distribución de Viviendas Vacacionales (ISTAC) y referencias territoriales."""
+        source_backend = "offline_sample"
+        try:
+            l2_df, vv_df, not_df = load_eda_inputs_from_db()
+            if vv_df.height > 0:
+                source_backend = "postgis"
+            else:
+                l2_df, vv_df, not_df = load_eda_inputs_offline()
+        except Exception:
+            l2_df, vv_df, not_df = load_eda_inputs_offline()
+
+        eda = compute_gran_canaria_eda(l2_df, vv_df, not_df)
+        vv_rows = {
+            row["municipality_ine"]: row for row in eda.vv_pressure_by_municipality.to_dicts()
+        }
+
+        municipalities: list[dict[str, Any]] = []
+        total_vv = 0
+        total_beds = 0
+        for muni in GRAN_CANARIA_MUNICIPALITIES:
+            row = vv_rows.get(muni.ine_code)
+            vv_count = int(row["vv_count"]) if row else 0
+            beds = int(row["total_beds"]) if row else 0
+            total_vv += vv_count
+            total_beds += beds
+            lat, lon = GC_MUNICIPALITY_COORDS[muni.ine_code]
+            municipalities.append(
+                {
+                    "municipality_ine": muni.ine_code,
+                    "municipality_name": muni.name,
+                    "zone_segment": muni.zone_segment,
+                    "vv_count": vv_count,
+                    "total_beds": beds,
+                    "notariado_closing_eur_m2": _DEFAULT_NOTARIADO_BY_SEGMENT.get(
+                        muni.zone_segment, 1800.0
+                    ),
+                    "asking_vs_closing_spread_pct": _DEFAULT_SPREAD_BY_SEGMENT.get(
+                        muni.zone_segment, 12.5
+                    ),
+                    "latitude": lat,
+                    "longitude": lon,
+                }
+            )
+
+        municipalities.sort(key=lambda item: item["vv_count"], reverse=True)
+        return {
+            "source_backend": source_backend,
+            "total_vv": total_vv,
+            "total_beds": total_beds,
+            "municipalities": municipalities,
+        }
+
+    def generate_pdf_report(self, req: PdfReportRequest) -> bytes:
+        """Ejecuta valoración + comparables y genera el dossier PDF A4 en memoria (RGPD)."""
+        pred, vv_500m, notariado_m2 = self.valuate(req)
+
+        preset = _PRESET_BY_CP.get(req.postal_code)
+        muni_lat, muni_lon = GC_MUNICIPALITY_COORDS.get(req.municipality_ine, (28.1235, -15.4363))
+        lat = (
+            req.latitude
+            if req.latitude is not None
+            else (float(preset["latitude"]) if preset else muni_lat)
+        )
+        lon = (
+            req.longitude
+            if req.longitude is not None
+            else (float(preset["longitude"]) if preset else muni_lon)
+        )
+
+        comp_req = ComparablesRequest(
+            latitude=lat,
+            longitude=lon,
+            municipality_ine=req.municipality_ine,
+            operation="sale",
+            property_type=req.property_type,
+            surface_m2=req.surface_m2,
+            rooms=req.rooms,
+            condition=req.condition,
+            year_built=req.year_built,
+            asking_price_eur=req.asking_price_eur,
+            top_k=5,
+        )
+        comp_res, _ = self.find_comparables(comp_req)
+        comp_dicts = [c.to_dict() for c in comp_res.comparables]
+
+        decoded_photos: list[tuple[str, bytes]] = []
+        for item in req.photos[:6]:
+            raw_b64 = item.data_base64
+            if "," in raw_b64 and raw_b64.startswith("data:"):
+                raw_b64 = raw_b64.split(",", 1)[1]
+            try:
+                decoded_photos.append((item.filename, base64.b64decode(raw_b64, validate=True)))
+            except Exception:
+                continue
+
+        report_input = PropertyReportInput(
+            address_label=req.address_label,
+            municipality_ine=req.municipality_ine,
+            postal_code=req.postal_code,
+            property_type=req.property_type,
+            condition=req.condition,
+            surface_m2=req.surface_m2,
+            rooms=req.rooms,
+            bathrooms=req.bathrooms,
+            floor=req.floor,
+            year_built=req.year_built,
+            has_elevator=req.has_elevator,
+            has_terrace=req.has_terrace,
+            has_garage=req.has_garage,
+            has_pool=req.has_pool,
+            has_sea_view=req.has_sea_view,
+            vv_count_500m=vv_500m,
+            notariado_closing_eur_m2=notariado_m2,
+            photos=decoded_photos,
+        )
+        return generate_valuation_pdf(report_input, pred, comp_dicts)
 
 
 _DEFAULT_SERVICE = RealEstateIntelligenceService()
