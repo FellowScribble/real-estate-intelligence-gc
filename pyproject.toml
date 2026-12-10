@@ -20,14 +20,11 @@ dependencies = [
 [project.optional-dependencies]
 ml = [
     "pandas>=2.2,<3.0",
-    "geopandas>=1.0,<2.0",
-    "shapely>=2.0,<3.0",
-    "pandera>=0.20,<1.0",
     "scikit-learn>=1.5,<2.0",
     "catboost>=1.2,<2.0",
     "lightgbm>=4.5,<5.0",
     "shap>=0.46,<1.0",
-    "mlflow>=2.16,<3.0",
+    "mlflow-skinny>=2.16,<3.0",
 ]
 product = [
     "prefect>=3.0,<4.0",
@@ -36,6 +33,7 @@ product = [
     "streamlit>=1.39,<2.0",
     "plotly>=5.24,<6.0",
     "folium>=0.18,<1.0",
+    "matplotlib>=3.9,<4.0",
     "reportlab>=4.2,<5.0",
 ]
 dev = [

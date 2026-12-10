@@ -1,8 +1,10 @@
 # =============================================================================
 # Real Estate Intelligence — Gran Canaria
-# Stack reproducible (compatible con Docker Compose y Podman Compose)
-# Fase 02 (v1): PostgreSQL 16 + PostGIS y MLflow Tracking Server
-# En v3 (Fase 12) se añadirán aquí los servicios `api` (FastAPI) y `dashboard` (Streamlit).
+# Stack completo reproducible (compatible con Docker Compose y Podman Compose):
+#   - postgres  (PostgreSQL 16 + PostGIS 3.4, capas L0–L3)
+#   - mlflow    (MLflow Tracking Server + Model Registry)
+#   - api       (App Web interactiva + FastAPI REST + PDF, puerto 8000)
+#   - dashboard (Dashboard analítico Streamlit, puerto 8501)
 # =============================================================================
 
 services:
@@ -62,6 +64,83 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: re_gc_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-re_gc_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-re_gc_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-real_estate_gc}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data/processed:/app/data/processed:z
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: re_gc_dashboard
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-re_gc_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-re_gc_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-real_estate_gc}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "${DASHBOARD_PORT:-8501}:8501"
+    volumes:
+      - ./data/processed:/app/data/processed:z
+    command:
+      - streamlit
+      - run
+      - src/dashboard/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
 
 volumes:
   pgdata:

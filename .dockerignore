@@ -1,0 +1,23 @@
+# Git & tooling
+.git
+.github
+.gitignore
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets & raw/interim third-party data (RGPD / AGENTS.md)
+.env
+.env.*
+!.env.example
+data/raw/
+data/interim/
+mlruns/
+
+# Docs & exploratory notebooks (not needed inside runtime image)
+docs/
+notebooks/
+tests/
