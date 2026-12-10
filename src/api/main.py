@@ -33,7 +33,7 @@ app = FastAPI(
         "comparables geoespaciales PostGIS (Modelo B), tendencias separando precio anunciado "
         "vs. Notariado/ISTAC (Modelo C) y detección cautelosa de discrepancias (Modelo D)."
     ),
-    version="0.3.0",
+    version="3.0.0",
 )
 
 

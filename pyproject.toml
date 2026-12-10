@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "real-estate-intelligence-gc"
-version = "0.1.0"
+version = "3.0.0"
 description = "Sistema end-to-end de Ingeniería de Datos, Análisis Geoespacial y Machine Learning para el mercado inmobiliario de Gran Canaria."
 readme = "README.md"
 requires-python = ">=3.11"
